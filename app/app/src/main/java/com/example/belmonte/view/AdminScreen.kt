@@ -27,7 +27,7 @@ fun AdminScreen(
 
     Scaffold(
         topBar = {
-            BarraBelmonte("Administrador Belmonte") {
+            BarraBelmonte("Administrador Belmonte", onActualizar = { adminViewModel.refrescar() }) {
                 adminViewModel.cerrarSesion {
                     navController.navigate(Routes.login) {
                         popUpTo(navController.graph.id) { inclusive = true }
@@ -41,6 +41,9 @@ fun AdminScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Aviso si el backend no responde (se muestran los datos guardados en Room)
+            item { AvisoConexion(adminViewModel.aviso) }
+
             // Resumen
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

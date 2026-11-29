@@ -1,12 +1,17 @@
 package com.example.belmonte.viewmodel
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.belmonte.data.remote.ApiError
 import com.example.belmonte.database.AppDatabase
 import com.example.belmonte.model.Usuario
 import com.example.belmonte.model.Viaje
 import com.example.belmonte.repository.CobroRepository
+import com.example.belmonte.repository.SincronizarRepository
 import com.example.belmonte.repository.UsuarioRepository
 import com.example.belmonte.repository.ViajeRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +25,7 @@ class SolicitanteViewModel(application: Application) : AndroidViewModel(applicat
     private val usuarioRepository: UsuarioRepository
     private val viajeRepository: ViajeRepository
     private val cobroRepository: CobroRepository
+    private val sincronizador: SincronizarRepository
 
     // Mes actual en formato "2026-10"
     private val periodo = YearMonth.now().toString()
@@ -34,11 +40,16 @@ class SolicitanteViewModel(application: Application) : AndroidViewModel(applicat
     private val _cupos = MutableStateFlow(listOf(0, 0, 0))
     val cupos: StateFlow<List<Int>> = _cupos.asStateFlow()
 
+    // Mensaje si el backend no responde ("" = todo bien)
+    var aviso by mutableStateOf("")
+        private set
+
     init {
         val db = AppDatabase.getDatabase(application)
         usuarioRepository = UsuarioRepository(db.usuarioDao())
         viajeRepository = ViajeRepository(db.viajeDao())
         cobroRepository = CobroRepository(db.cobroDao())
+        sincronizador = SincronizarRepository(db)
 
         viewModelScope.launch {
             try {
@@ -54,6 +65,23 @@ class SolicitanteViewModel(application: Application) : AndroidViewModel(applicat
             } catch (e: Exception) {
                 println("FSR: error cargando solicitante -> ${e.message}")
             }
+        }
+        refrescar()
+    }
+
+    // Pide los datos al backend y los deja en Room (las listas de arriba se actualizan solas)
+    fun refrescar() {
+        viewModelScope.launch {
+            try {
+                sincronizador.sincronizarTodo()
+                aviso = ""
+            } catch (e: Exception) {
+                aviso = if (ApiError.esSinConexion(e)) "Modo sin conexión: mostrando los últimos datos guardados"
+                        else ApiError.mensaje(e)
+                println("FSR: error sincronizando -> ${e.message}")
+            }
+            // Los cupos dependen de los paquetes y asignaciones recién bajados
+            _usuario.value?.let { calcularCupos(it.idUsuario) }
         }
     }
 

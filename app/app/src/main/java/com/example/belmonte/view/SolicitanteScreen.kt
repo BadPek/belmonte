@@ -41,7 +41,7 @@ fun SolicitanteScreen(
 
     Scaffold(
         topBar = {
-            BarraBelmonte("Solicitante") {
+            BarraBelmonte("Solicitante", onActualizar = { solicitanteViewModel.refrescar() }) {
                 solicitanteViewModel.cerrarSesion {
                     navController.navigate(Routes.login) {
                         popUpTo(navController.graph.id) { inclusive = true }
@@ -72,6 +72,9 @@ fun SolicitanteScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Aviso si el backend no responde (se muestran los datos guardados en Room)
+            item { AvisoConexion(solicitanteViewModel.aviso) }
+
             item {
                 Text("Hola, ${usuario?.nombres ?: ""}", fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }

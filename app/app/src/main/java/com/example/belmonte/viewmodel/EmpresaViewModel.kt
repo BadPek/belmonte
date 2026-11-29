@@ -6,14 +6,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.belmonte.data.remote.ApiError
 import com.example.belmonte.database.AppDatabase
-import com.example.belmonte.model.AsignacionCupo
 import com.example.belmonte.model.Cobro
 import com.example.belmonte.model.CupoResumen
 import com.example.belmonte.model.Empresa
 import com.example.belmonte.model.Usuario
 import com.example.belmonte.model.Viaje
 import com.example.belmonte.repository.CobroRepository
+import com.example.belmonte.repository.SincronizarRepository
 import com.example.belmonte.repository.UsuarioRepository
 import com.example.belmonte.repository.ViajeRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +28,7 @@ class EmpresaViewModel(application: Application) : AndroidViewModel(application)
     private val usuarioRepository: UsuarioRepository
     private val viajeRepository: ViajeRepository
     private val cobroRepository: CobroRepository
+    private val sincronizador: SincronizarRepository
 
     val periodo: String = YearMonth.now().toString()   // "2026-10"
 
@@ -47,12 +49,15 @@ class EmpresaViewModel(application: Application) : AndroidViewModel(application)
 
     var mensajeError by mutableStateOf("")
         private set
+    var aviso by mutableStateOf("")
+        private set
 
     init {
         val db = AppDatabase.getDatabase(application)
         usuarioRepository = UsuarioRepository(db.usuarioDao())
         viajeRepository = ViajeRepository(db.viajeDao())
         cobroRepository = CobroRepository(db.cobroDao())
+        sincronizador = SincronizarRepository(db)
 
         viewModelScope.launch {
             try {
@@ -70,6 +75,21 @@ class EmpresaViewModel(application: Application) : AndroidViewModel(application)
                 println("FSR: error cargando empresa -> ${e.message}")
             }
         }
+        refrescar()
+    }
+
+    // Pide los datos al backend y los deja en Room (las listas de arriba se actualizan solas)
+    fun refrescar() {
+        viewModelScope.launch {
+            try {
+                sincronizador.sincronizarTodo()
+                aviso = ""
+            } catch (e: Exception) {
+                aviso = if (ApiError.esSinConexion(e)) "Modo sin conexión: mostrando los últimos datos guardados"
+                        else ApiError.mensaje(e)
+                println("FSR: error sincronizando -> ${e.message}")
+            }
+        }
     }
 
     // Darle cupos de un tipo a un trabajador
@@ -85,20 +105,14 @@ class EmpresaViewModel(application: Application) : AndroidViewModel(application)
 
         viewModelScope.launch {
             try {
-                // Si ya tenía cupos de ese paquete, se suman; si no, se crea la asignación
-                val existente = cobroRepository.obtenerAsignacion(r.idCobroCupo, idUsuario)
-                if (existente != null) {
-                    cobroRepository.actualizarAsignacion(
-                        existente.copy(cantidadViajes = existente.cantidadViajes + cantidad)
-                    )
-                } else {
-                    cobroRepository.crearAsignacion(AsignacionCupo(0, r.idCobroCupo, idUsuario, cantidad))
-                }
+                // POST /api/v1/cupos/asignaciones. Si el trabajador ya tenía cupos de ese paquete,
+                // el backend los suma; si no, crea la asignación. Lo que responde queda en Room.
+                cobroRepository.asignarCupos(r.idCobroCupo, idUsuario, cantidad)
                 mensajeError = ""
                 println("FSR: $cantidad cupos tipo $idTipo -> usuario $idUsuario")
                 alTerminar()
             } catch (e: Exception) {
-                mensajeError = "Error al repartir"
+                mensajeError = ApiError.mensaje(e)
                 println("FSR: error repartiendo -> ${e.message}")
             }
         }

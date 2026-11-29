@@ -152,7 +152,7 @@ fun DetalleViajeScreen(
                     }
                 } else if (v.estado == EstadoViaje.PENDIENTE) {
                     Seccion("Conductor") {
-                        Text("Belmonte aún no asigna conductor", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Solicitud en cola de despacho. Conductor por asignar", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
 
@@ -180,6 +180,10 @@ fun DetalleViajeScreen(
                             }
                         }
                     }
+                }
+
+                if (vm.mensajeError.isNotEmpty()) {
+                    Text(vm.mensajeError, color = MaterialTheme.colorScheme.error)
                 }
 
                 // Cancelar (solo PENDIENTE o ASIGNADO)

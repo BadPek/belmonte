@@ -6,26 +6,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.belmonte.data.remote.ApiError
 import com.example.belmonte.database.AppDatabase
-import com.example.belmonte.database.DatosPrueba
 import com.example.belmonte.repository.UsuarioRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import retrofit2.HttpException
 
 class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository: UsuarioRepository
-
-    init {
-        val db = AppDatabase.getDatabase(application)
-        repository = UsuarioRepository(db.usuarioDao())
-        // La primera vez que se abre la app, carga los datos de prueba
-        viewModelScope.launch {
-            DatosPrueba.cargar(db)
-        }
-    }
+    private val db = AppDatabase.getDatabase(application)
+    private val repository = UsuarioRepository(db.usuarioDao())
 
     // Lo que el usuario escribe en pantalla
     var mail by mutableStateOf("")
@@ -35,6 +30,8 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     var textoVisible by mutableStateOf(false)
         private set
     var mensajeError by mutableStateOf("")
+        private set
+    var cargando by mutableStateOf(false)
         private set
 
     // Rol del usuario que inició sesión ("" = nadie todavía)
@@ -51,19 +48,27 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         viewModelScope.launch {
+            cargando = true
             try {
+                // CU-01: POST /api/v1/usuarios/login (el backend compara con BCrypt)
                 val usuario = repository.login(mail.trim(), password)
-                if (usuario != null) {
-                    repository.guardarSesion(usuario.idUsuario)
-                    mensajeError = ""
-                    _rolLogueado.value = usuario.rol
-                    println("FSR: login correcto -> ${usuario.email} (${usuario.rol})")
-                } else {
-                    mensajeError = "Correo o contraseña incorrectos"
-                }
+
+                // Borra la copia local del usuario anterior y guarda la sesión nueva en Room
+                withContext(Dispatchers.IO) { db.clearAllTables() }
+                repository.guardarSesion(usuario)
+
+                mensajeError = ""
+                _rolLogueado.value = usuario.rol
+                println("FSR: login correcto -> ${usuario.email} (${usuario.rol})")
+            } catch (e: HttpException) {
+                // A1: el backend respondió 401
+                mensajeError = if (e.code() == 401) "Usuario o clave incorrectos" else ApiError.mensaje(e)
             } catch (e: Exception) {
-                mensajeError = "Error al iniciar sesión"
+                // A2: backend apagado o sin red -> "Sin conexión al servidor central"
+                mensajeError = ApiError.mensaje(e)
                 println("FSR: error en login -> ${e.message}")
+            } finally {
+                cargando = false
             }
         }
     }

@@ -1,8 +1,12 @@
 package com.example.belmonte.viewmodel
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.belmonte.data.remote.ApiError
 import com.example.belmonte.database.AppDatabase
 import com.example.belmonte.model.EstadoViaje
 import com.example.belmonte.model.HistorialEstado
@@ -16,8 +20,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 
 class DetalleViajeViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -37,6 +39,9 @@ class DetalleViajeViewModel(application: Application) : AndroidViewModel(applica
     private val _historial = MutableStateFlow<List<HistorialEstado>>(emptyList())
     val historial: StateFlow<List<HistorialEstado>> = _historial.asStateFlow()
 
+    var mensajeError by mutableStateOf("")
+        private set
+
     private var idCargado: Long? = null
 
     init {
@@ -50,22 +55,29 @@ class DetalleViajeViewModel(application: Application) : AndroidViewModel(applica
     fun cargar(idViaje: Long) {
         if (idCargado == idViaje) return   // ya está cargado, no repetir
         idCargado = idViaje
-        viewModelScope.launch { refrescar(idViaje) }
+        viewModelScope.launch {
+            mostrar(viajeRepository.obtenerViaje(idViaje))      // 1. copia local (Room)
+            try {
+                // 2. CU-09: estado actual e historial desde el backend
+                mostrar(viajeRepository.sincronizarViaje(idViaje))
+                viajeRepository.sincronizarHistorial(idViaje)
+            } catch (e: Exception) {
+                println("FSR: sin conexión, se muestra la copia local -> ${e.message}")
+            }
+        }
         viewModelScope.launch {
             viajeRepository.listarHistorial(idViaje).collect { _historial.value = it }
         }
     }
 
-    private suspend fun refrescar(idViaje: Long) {
-        try {
-            val v = viajeRepository.obtenerViaje(idViaje)
-            _viaje.value = v
-            // Si tiene conductor y vehículo asignados, los buscamos
-            _conductor.value = v?.idConductor?.let { usuarioRepository.obtenerUsuario(it) }
-            _vehiculo.value = v?.idVehiculo?.let { vehiculoRepository.obtenerVehiculo(it) }
-        } catch (e: Exception) {
-            println("FSR: error cargando detalle -> ${e.message}")
+    // RN-11: los datos del chofer solo se muestran si el viaje ya tiene conductor asignado
+    private suspend fun mostrar(v: Viaje?) {
+        _viaje.value = v
+        _conductor.value = v?.idConductor?.let { id ->
+            usuarioRepository.obtenerUsuario(id)
+                ?: runCatching { usuarioRepository.obtenerUsuarioRemoto(id) }.getOrNull()
         }
+        _vehiculo.value = v?.idVehiculo?.let { vehiculoRepository.obtenerVehiculo(it) }
     }
 
     // Solo se puede cancelar si está PENDIENTE o ASIGNADO
@@ -75,18 +87,19 @@ class DetalleViajeViewModel(application: Application) : AndroidViewModel(applica
         viewModelScope.launch {
             try {
                 val sesion = usuarioRepository.obtenerSesion() ?: return@launch
-                viajeRepository.actualizarViaje(v.copy(estado = EstadoViaje.CANCELADO))
-                viajeRepository.registrarEstado(
-                    HistorialEstado(0, v.idViaje, EstadoViaje.CANCELADO, sesion.idUsuario, ahora(), "Cancelado por el solicitante")
-                )
-                refrescar(v.idViaje)
+                // PUT /api/v1/viajes/{id}/estado con id_estado 5 (CANCELADO)
+                mostrar(viajeRepository.cambiarEstado(v.idViaje, ID_CANCELADO, sesion.idUsuario, "Cancelado por el solicitante"))
+                viajeRepository.sincronizarHistorial(v.idViaje)
+                mensajeError = ""
                 println("FSR: viaje ${v.idViaje} cancelado")
             } catch (e: Exception) {
+                mensajeError = ApiError.mensaje(e)
                 println("FSR: error cancelando -> ${e.message}")
             }
         }
     }
 
-    private fun ahora(): String =
-        LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+    companion object {
+        private const val ID_CANCELADO = 5
+    }
 }

@@ -10,3 +10,8 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+# Belmonte: Gson lee y escribe los campos de los DTO por su NOMBRE.
+# Si R8 los renombra en el APK release, el JSON llega con campos null.
+-keep class com.example.belmonte.data.model.** { *; }
+-keep interface com.example.belmonte.data.remote.** { *; }
+-keepattributes Signature, *Annotation*

@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.TripOrigin
 import androidx.compose.material3.*
@@ -36,10 +38,10 @@ fun LogoB(tamano: Dp) {
     }
 }
 
-// Barra superior: logo + "Belmonte SpA" + botón cerrar sesión
+// Barra superior: logo + "Belmonte SpA" + botón actualizar (opcional) + botón cerrar sesión
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BarraBelmonte(subtitulo: String, onCerrarSesion: () -> Unit) {
+fun BarraBelmonte(subtitulo: String, onActualizar: (() -> Unit)? = null, onCerrarSesion: () -> Unit) {
     TopAppBar(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -52,6 +54,12 @@ fun BarraBelmonte(subtitulo: String, onCerrarSesion: () -> Unit) {
             }
         },
         actions = {
+            // Vuelve a pedir los datos al backend
+            if (onActualizar != null) {
+                IconButton(onClick = onActualizar) {
+                    Icon(Icons.Filled.Refresh, contentDescription = "Actualizar")
+                }
+            }
             IconButton(onClick = onCerrarSesion) {
                 Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Cerrar sesión")
             }
@@ -170,6 +178,23 @@ fun CajaDato(titulo: String, valor: String, modifier: Modifier = Modifier) {
         ) {
             Text(valor, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(titulo, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+// Aviso arriba de la pantalla cuando el backend no responde (CU-04 A1: "Modo sin conexión")
+@Composable
+fun AvisoConexion(mensaje: String) {
+    if (mensaje.isEmpty()) return
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(mensaje, color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp)
         }
     }
 }

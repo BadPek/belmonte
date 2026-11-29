@@ -38,7 +38,7 @@ fun AsignarScreen(
 
     LaunchedEffect(asignado) {
         if (asignado) {
-            Toast.makeText(context, "Viaje asignado", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Listo: el conductor ya lo ve en su app", Toast.LENGTH_SHORT).show()
             navController.popBackStack()
         }
     }
@@ -101,16 +101,31 @@ fun AsignarScreen(
                     }
                 }
 
+                // CU-10: al reasignar, el motivo es obligatorio (RN-12)
+                if (v.estado == EstadoViaje.ASIGNADO) {
+                    OutlinedTextField(
+                        value = vm.motivo,
+                        onValueChange = { vm.cambiarMotivo(it) },
+                        label = { Text("Motivo de la reasignación") },
+                        placeholder = { Text("Ej: panne mecánica informada por el conductor") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
                 if (vm.mensajeError.isNotEmpty()) {
                     Text(vm.mensajeError, color = MaterialTheme.colorScheme.error)
                 }
 
                 Button(
                     onClick = { vm.asignar() },
+                    enabled = !vm.enviando,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Confirmar asignación", fontSize = 16.sp)
+                    Text(
+                        if (v.estado == EstadoViaje.ASIGNADO) "Confirmar reasignación" else "Confirmar asignación",
+                        fontSize = 16.sp
+                    )
                 }
             }
         }

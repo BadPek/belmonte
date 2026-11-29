@@ -1,15 +1,60 @@
 package com.example.belmonte.repository
 
 import com.example.belmonte.dao.UsuarioDao
+import com.example.belmonte.data.model.LoginRequest
+import com.example.belmonte.data.model.aEntidad
+import com.example.belmonte.data.remote.RetrofitClient
+import com.example.belmonte.data.remote.UsuarioApi
 import com.example.belmonte.model.Empresa
+import com.example.belmonte.model.Rol
 import com.example.belmonte.model.Sesion
 import com.example.belmonte.model.Usuario
 import kotlinx.coroutines.flow.Flow
 
-class UsuarioRepository(private val usuarioDao: UsuarioDao) {
+// El repository decide de dónde salen los datos:
+//  - API (Retrofit) para lo que está en el backend
+//  - Room (DAO) como copia local, que es lo que leen las pantallas
+class UsuarioRepository(
+    private val usuarioDao: UsuarioDao,
+    private val api: UsuarioApi = RetrofitClient.usuarioApi
+) {
 
-    suspend fun login(email: String, password: String): Usuario? =
-        usuarioDao.usuarioLogin(email, password)
+    // ---------- API ----------
+
+    // CU-01: valida email y contraseña en el backend (BCrypt). Lanza HttpException 401 si falla.
+    suspend fun login(email: String, password: String): Usuario =
+        api.login(LoginRequest(email, password)).aEntidad()
+
+    // Baja los usuarios que este usuario necesita ver y los guarda en Room
+    suspend fun sincronizar(usuario: Usuario) {
+        val lista = mutableListOf(usuario)
+        // Conductores: el admin los asigna y el solicitante ve el suyo (CU-03, CU-09)
+        lista += api.listar(idRol = ROL_CONDUCTOR).map { it.aEntidad() }
+        // Trabajadores de su empresa (admin de empresa reparte cupos)
+        if (usuario.rol == Rol.ADMIN_EMPRESA && usuario.idEmpresa != null) {
+            lista += api.listar(idEmpresa = usuario.idEmpresa).map { it.aEntidad() }
+        }
+        val unicos = lista.distinctBy { it.idUsuario }
+        usuarioDao.usuarioAlmacenarTodos(unicos)
+        usuarioDao.usuarioBorrarExcepto(unicos.map { it.idUsuario })
+
+        usuarioDao.empresaAlmacenarTodos(api.listarEmpresas().map { it.aEntidad() })
+    }
+
+    // Si un usuario no está en Room, lo pide al backend y lo guarda
+    suspend fun obtenerUsuarioRemoto(id: Long): Usuario {
+        val usuario = api.obtener(id).aEntidad()
+        usuarioDao.usuarioAlmacenar(usuario)
+        return usuario
+    }
+
+    // ---------- ROOM ----------
+
+    // Guarda al usuario logueado y su sesión (así la app sabe quién es al volver a abrirla)
+    suspend fun guardarSesion(usuario: Usuario) {
+        usuarioDao.usuarioAlmacenar(usuario)
+        usuarioDao.sesionGuardar(Sesion(idUsuario = usuario.idUsuario))
+    }
 
     suspend fun obtenerUsuario(id: Long): Usuario? =
         usuarioDao.usuarioObtenerInfo(id)
@@ -23,12 +68,13 @@ class UsuarioRepository(private val usuarioDao: UsuarioDao) {
     suspend fun obtenerEmpresa(id: Long): Empresa? =
         usuarioDao.empresaObtener(id)
 
-    suspend fun guardarSesion(idUsuario: Long) =
-        usuarioDao.sesionGuardar(Sesion(idUsuario = idUsuario))
-
     suspend fun obtenerSesion(): Sesion? =
         usuarioDao.sesionObtener()
 
     suspend fun cerrarSesion() =
         usuarioDao.sesionCerrar()
+
+    companion object {
+        private const val ROL_CONDUCTOR = 4    // id_rol de ROLE_CONDUCTOR en la tabla roles
+    }
 }

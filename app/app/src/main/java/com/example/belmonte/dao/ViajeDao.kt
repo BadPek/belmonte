@@ -2,8 +2,8 @@ package com.example.belmonte.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Update
 import com.example.belmonte.model.HistorialEstado
 import com.example.belmonte.model.Incidencia
 import com.example.belmonte.model.Viaje
@@ -13,15 +13,16 @@ import kotlinx.coroutines.flow.Flow
 interface ViajeDao {
 
     // ---------- VIAJES ----------
-    // Devuelve Long = el id que Room le asignó al viaje nuevo
-    @Insert
-    suspend fun viajeAlmacenar(viaje: Viaje): Long
+    // Copia local de lo que devuelve el backend. REPLACE = si el idViaje ya existe, lo actualiza.
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun viajeAlmacenar(viaje: Viaje)
 
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun viajeAlmacenarTodos(viajes: List<Viaje>)
 
-    @Update
-    suspend fun viajeActualizar(viaje: Viaje)
+    // Borra los viajes que ya no vienen del backend (ej: se le reasignaron a otro conductor)
+    @Query("DELETE FROM viajes WHERE idViaje NOT IN (:ids)")
+    suspend fun viajeBorrarExcepto(ids: List<Long>)
 
     @Query("SELECT * FROM viajes WHERE idViaje = :id")
     suspend fun viajeObtener(id: Long): Viaje?
@@ -53,20 +54,20 @@ interface ViajeDao {
     suspend fun viajeContarUsados(idUsuario: Long, idTipo: Int, periodo: String): Int
 
     // ---------- HISTORIAL DE ESTADOS ----------
-    @Insert
-    suspend fun historialAlmacenar(historial: HistorialEstado)
-
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun historialAlmacenarTodos(historial: List<HistorialEstado>)
+
+    @Query("DELETE FROM historial_estados WHERE idViaje = :idViaje")
+    suspend fun historialBorrarDeViaje(idViaje: Long)
 
     @Query("SELECT * FROM historial_estados WHERE idViaje = :idViaje ORDER BY fechaCambio")
     fun historialListar(idViaje: Long): Flow<List<HistorialEstado>>
 
     // ---------- INCIDENCIAS ----------
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun incidenciaAlmacenar(incidencia: Incidencia)
 
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun incidenciaAlmacenarTodos(incidencias: List<Incidencia>)
 
     @Query("SELECT * FROM incidencias WHERE idViaje = :idViaje")

@@ -60,4 +60,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation("androidx.compose.material:material-icons-extended")
     implementation(libs.google.code.scanner)
+
+    // Retrofit: cliente HTTP para consumir la API REST del backend (Gson convierte JSON <-> data class)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
 }

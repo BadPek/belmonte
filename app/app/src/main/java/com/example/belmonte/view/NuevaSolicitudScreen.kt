@@ -173,10 +173,11 @@ fun NuevaSolicitudScreen(
 
             Button(
                 onClick = { vm.enviarSolicitud() },
+                enabled = !vm.enviando,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Enviar solicitud", fontSize = 16.sp)
+                Text(if (vm.enviando) "Enviando..." else "Enviar solicitud", fontSize = 16.sp)
             }
         }
     }

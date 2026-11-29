@@ -6,9 +6,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.belmonte.data.model.AsignarRequest
+import com.example.belmonte.data.model.ReasignarRequest
+import com.example.belmonte.data.remote.ApiError
 import com.example.belmonte.database.AppDatabase
 import com.example.belmonte.model.EstadoViaje
-import com.example.belmonte.model.HistorialEstado
 import com.example.belmonte.model.Rol
 import com.example.belmonte.model.Usuario
 import com.example.belmonte.model.Vehiculo
@@ -20,8 +22,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 
 class AsignarViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -44,6 +44,11 @@ class AsignarViewModel(application: Application) : AndroidViewModel(application)
     var conductorSeleccionado by mutableStateOf<Long?>(null)
         private set
     var vehiculoSeleccionado by mutableStateOf<Long?>(null)
+        private set
+    // CU-10: motivo obligatorio al reasignar (RN-12)
+    var motivo by mutableStateOf("")
+        private set
+    var enviando by mutableStateOf(false)
         private set
     var mensajeError by mutableStateOf("")
         private set
@@ -83,6 +88,10 @@ class AsignarViewModel(application: Application) : AndroidViewModel(application)
 
     fun seleccionarConductor(id: Long) { conductorSeleccionado = id }
     fun seleccionarVehiculo(id: Long) { vehiculoSeleccionado = id }
+    fun cambiarMotivo(nuevo: String) { motivo = nuevo }
+
+    // Si el viaje ya tiene conductor, esta pantalla es de reasignación (CU-10)
+    fun esReasignacion(): Boolean = _viaje.value?.estado == EstadoViaje.ASIGNADO
 
     fun asignar() {
         val v = _viaje.value ?: return
@@ -90,31 +99,35 @@ class AsignarViewModel(application: Application) : AndroidViewModel(application)
         val idV = vehiculoSeleccionado
         if (idC == null) { mensajeError = "Selecciona un conductor"; return }
         if (idV == null) { mensajeError = "Selecciona un vehículo"; return }
+        val reasignar = esReasignacion()
+        if (reasignar && idC == v.idConductor) { mensajeError = "Elige un conductor distinto al actual"; return }
+        if (reasignar && motivo.isBlank()) { mensajeError = "Escribe el motivo de la reasignación"; return }
 
         viewModelScope.launch {
+            enviando = true
             try {
                 val sesion = usuarioRepository.obtenerSesion() ?: return@launch
                 val conductor = _conductores.value.find { it.idUsuario == idC }
                 val vehiculo = _vehiculos.value.find { it.idVehiculo == idV }
-                val esReasignacion = v.estado == EstadoViaje.ASIGNADO
 
-                viajeRepository.actualizarViaje(
-                    v.copy(idConductor = idC, idVehiculo = idV, estado = EstadoViaje.ASIGNADO)
-                )
-                val texto = (if (esReasignacion) "Reasignado a " else "Asignado a ") +
-                        "${conductor?.nombres} ${conductor?.apellidos} (${vehiculo?.patente})"
-                viajeRepository.registrarEstado(
-                    HistorialEstado(0, v.idViaje, EstadoViaje.ASIGNADO, sesion.idUsuario, ahora(), texto)
-                )
-                println("FSR: viaje ${v.idViaje} -> $texto")
+                if (reasignar) {
+                    // CU-10: PUT /api/v1/viajes/{id}/reasignar (guarda historial_reasignaciones)
+                    viajeRepository.reasignar(v.idViaje, ReasignarRequest(idC, idV, sesion.idUsuario, motivo.trim()))
+                } else {
+                    // CU-03: PUT /api/v1/viajes/{id}/asignar (PENDIENTE -> ASIGNADO)
+                    val texto = "Asignado a ${conductor?.nombres} ${conductor?.apellidos} (${vehiculo?.patente})"
+                    viajeRepository.asignar(v.idViaje, AsignarRequest(idC, idV, sesion.idUsuario, texto))
+                }
+                println("FSR: viaje ${v.idViaje} -> conductor $idC, vehículo $idV")
+                mensajeError = ""
                 _asignado.value = true
             } catch (e: Exception) {
-                mensajeError = "Error al asignar"
+                // Ej. 400 "El viaje ya no está PENDIENTE" (CU-03 A1)
+                mensajeError = ApiError.mensaje(e)
                 println("FSR: error asignando -> ${e.message}")
+            } finally {
+                enviando = false
             }
         }
     }
-
-    private fun ahora(): String =
-        LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
 }

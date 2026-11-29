@@ -6,13 +6,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.belmonte.data.model.ViajeRequest
+import com.example.belmonte.data.remote.ApiError
 import com.example.belmonte.database.AppDatabase
-import com.example.belmonte.model.EstadoViaje
-import com.example.belmonte.model.HistorialEstado
 import com.example.belmonte.model.Lugar
 import com.example.belmonte.model.TipoVehiculo
 import com.example.belmonte.model.Usuario
-import com.example.belmonte.model.Viaje
 import com.example.belmonte.repository.CobroRepository
 import com.example.belmonte.repository.UsuarioRepository
 import com.example.belmonte.repository.VehiculoRepository
@@ -22,13 +21,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.pow
-import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -76,6 +72,8 @@ class NuevaSolicitudViewModel(application: Application) : AndroidViewModel(appli
         private set
     var mensajeError by mutableStateOf("")
         private set
+    var enviando by mutableStateOf(false)
+        private set
 
     init {
         val db = AppDatabase.getDatabase(application)
@@ -97,9 +95,13 @@ class NuevaSolicitudViewModel(application: Application) : AndroidViewModel(appli
                 println("FSR: error cargando formulario -> ${e.message}")
             }
         }
-        // Tipos de vehículo (para km incluidos y valor km extra)
+        // Tipos de vehículo (para km incluidos y valor km extra): se leen de Room...
         viewModelScope.launch {
             vehiculoRepository.listarTipos().collect { _tipos.value = it }
+        }
+        // ...y se actualizan desde ms-vehiculos (si no hay conexión, quedan los guardados)
+        viewModelScope.launch {
+            try { vehiculoRepository.sincronizar() } catch (e: Exception) { println("FSR: sin tipos del backend -> ${e.message}") }
         }
     }
 
@@ -144,7 +146,7 @@ class NuevaSolicitudViewModel(application: Application) : AndroidViewModel(appli
         if (nombrePasajero.isBlank()) { mensajeError = "Ingresa el nombre"; return }
         if (pasajeros == null) { mensajeError = "Cantidad de pasajeros inválida"; return }
         if (tipoSeleccionado == 1 && pasajeros !in 1..4) { mensajeError = "Un auto lleva de 1 a 4 pasajeros"; return }
-        if (tipoSeleccionado == 2 && pasajeros !in 1..12) { mensajeError = "Una van lleva de 1 a 12 pasajeros"; return }
+        if (tipoSeleccionado == 2 && pasajeros !in 1..8) { mensajeError = "Una van lleva de 1 a 8 pasajeros"; return }
         if (tipoSeleccionado == 3 && pasajeros !in 0..2) { mensajeError = "El camión lleva máximo 2 acompañantes"; return }
         if (tipoSeleccionado == 3 && descripcionCarga.isBlank()) { mensajeError = "Describe la carga"; return }
         if (tipo == null) { mensajeError = "Cargando tipos, intenta de nuevo"; return }
@@ -158,17 +160,14 @@ class NuevaSolicitudViewModel(application: Application) : AndroidViewModel(appli
                     return@launch
                 }
 
-                // Km extra y cargo (se cobra a la empresa a fin de mes)
-                val distancia = redondear(calcularDistanciaKm(o.latitud, o.longitud, d.latitud, d.longitud))
-                val kmExtra = redondear((distancia - tipo.kmIncluidos).coerceAtLeast(0.0))
-                val cargoExtra = (kmExtra * tipo.valorKmExtra).roundToInt()
-
-                val idNuevo = viajeRepository.crearViaje(
-                    Viaje(
+                // CU-02: POST /api/v1/viajes. El backend calcula distancia, km extra y cargo,
+                // crea el viaje en PENDIENTE y guarda la primera fila del historial.
+                enviando = true
+                val creado = viajeRepository.crear(
+                    ViajeRequest(
                         idSolicitante = u.idUsuario,
                         idEmpresa = u.idEmpresa ?: 0,
                         idTipoVehiculo = tipoSeleccionado,
-                        estado = EstadoViaje.PENDIENTE,
                         nombrePasajero = nombrePasajero.trim(),
                         telefonoPasajero = telefono.ifBlank { null },
                         cantidadPasajeros = pasajeros,
@@ -178,22 +177,17 @@ class NuevaSolicitudViewModel(application: Application) : AndroidViewModel(appli
                         direccionOrigen = o.nombre, latitudOrigen = o.latitud, longitudOrigen = o.longitud,
                         direccionDestino = d.nombre, latitudDestino = d.latitud, longitudDestino = d.longitud,
                         numeroVuelo = numeroVuelo.ifBlank { null },
-                        observaciones = observaciones.ifBlank { null },
-                        distanciaKm = distancia,
-                        kmExtra = kmExtra,
-                        cargoExtra = cargoExtra
+                        observaciones = observaciones.ifBlank { null }
                     )
                 )
-
-                // Primer registro del historial
-                viajeRepository.registrarEstado(
-                    HistorialEstado(0, idNuevo, EstadoViaje.PENDIENTE, u.idUsuario, ahora(), "Solicitud creada")
-                )
-                println("FSR: viaje $idNuevo creado ($distancia km, extra $cargoExtra)")
+                println("FSR: viaje ${creado.idViaje} creado (${creado.distanciaKm} km, extra ${creado.cargoExtra})")
                 _solicitudCreada.value = true
             } catch (e: Exception) {
-                mensajeError = "Error al crear la solicitud"
+                // Muestra el mensaje del backend (ej: "La fecha del servicio no puede ser pasada")
+                mensajeError = ApiError.mensaje(e)
                 println("FSR: error creando viaje -> ${e.message}")
+            } finally {
+                enviando = false
             }
         }
     }
@@ -216,8 +210,4 @@ class NuevaSolicitudViewModel(application: Application) : AndroidViewModel(appli
         return radioTierra * c
     }
 
-    private fun redondear(valor: Double): Double = (valor * 100).roundToInt() / 100.0
-
-    private fun ahora(): String =
-        LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
 }

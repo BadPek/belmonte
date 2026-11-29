@@ -30,7 +30,7 @@ fun ConductorScreen(
 
     Scaffold(
         topBar = {
-            BarraBelmonte("Conductor") {
+            BarraBelmonte("Conductor", onActualizar = { conductorViewModel.refrescar() }) {
                 conductorViewModel.cerrarSesion {
                     navController.navigate(Routes.login) {
                         popUpTo(navController.graph.id) { inclusive = true }
@@ -44,6 +44,9 @@ fun ConductorScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Aviso si el backend no responde (se muestran los datos guardados en Room)
+            item { AvisoConexion(conductorViewModel.aviso) }
+
             item { Text("Hola, ${usuario?.nombres ?: ""}", fontSize = 22.sp, fontWeight = FontWeight.Bold) }
 
             item {

@@ -1,0 +1,54 @@
+# Integración App Android ↔ Backend (Retrofit)
+
+## Flujo completo de una petición
+```
+Pantalla (Compose)  →  ViewModel  →  Repository  →  Api (Retrofit)  →  API Gateway :8080  →  Microservicio  →  MySQL
+                                         ↓
+                                   Room (copia local)  →  Flow  →  la pantalla se actualiza sola
+```
+
+## Dónde está cada pieza (app/app/src/main/...)
+| Paso del profe | Archivo |
+|---|---|
+| 1. Versión en `libs.versions.toml` | `app/gradle/libs.versions.toml` → `retrofit = "3.0.0"` |
+| 2. Dependencias | `app/app/build.gradle.kts` → `implementation(libs.retrofit)` y `libs.retrofit.converter.gson` |
+| 3. Permitir HTTP local | `res/xml/network_security_config.xml` (10.0.2.2 y localhost) |
+| 4. Manifest | `AndroidManifest.xml` → permiso `INTERNET` + `android:networkSecurityConfig` |
+| 5. Modelos de la API | `java/.../data/model/` (`UsuarioDto`, `ViajeDto`, `VehiculoDto`, `CobroDto`, `ErrorDto`) |
+| 6. Cliente | `java/.../data/remote/RetrofitClient.kt` (`BASE_URL = http://10.0.2.2:8080/`) |
+| 7. Interfaces con `@GET/@POST/@PUT` | `java/.../data/remote/UsuarioApi.kt`, `ViajeApi.kt`, `VehiculoApi.kt`, `CobroApi.kt` |
+| 8. Repositories | `java/.../repository/` (cada uno recibe su Api de `RetrofitClient`) |
+| Errores | `java/.../data/remote/ApiError.kt` (lee el JSON de `GlobalExceptionHandler`) |
+
+## Caso de uso → código de la app
+| CU | ViewModel | Repository → Api | Endpoint |
+|---|---|---|---|
+| CU-01 Login | `LoginViewModel.login()` | `UsuarioRepository.login()` → `UsuarioApi.login` | `POST /api/v1/usuarios/login` |
+| CU-02 Solicitud | `NuevaSolicitudViewModel.enviarSolicitud()` | `ViajeRepository.crear()` | `POST /api/v1/viajes` |
+| CU-03 Asignar | `AsignarViewModel.asignar()` | `ViajeRepository.asignar()` | `PUT /api/v1/viajes/{id}/asignar` |
+| CU-04 Mis viajes | `ConductorViewModel.refrescar()` | `ViajeRepository.sincronizar()` | `GET /api/v1/viajes?idConductor=` |
+| CU-05 Iniciar | `ViajeConductorViewModel.iniciar()` | `ViajeRepository.cambiarEstado(3)` | `PUT /api/v1/viajes/{id}/estado` |
+| CU-06 Maps/Waze | `ViajeConductorScreen.abrirMapa()` | — (Intent `geo:`) | — |
+| CU-07 Finalizar | `ViajeConductorViewModel.finalizar()` | `ViajeRepository.cambiarEstado(4)` | `PUT /api/v1/viajes/{id}/estado` |
+| CU-08 Incidencia | `ViajeConductorViewModel.reportarIncidencia()` | `ViajeRepository.reportarIncidencia()` | `POST /api/v1/viajes/{id}/incidencias` |
+| CU-09 Seguimiento | `DetalleViajeViewModel.cargar()` | `sincronizarViaje()` + `sincronizarHistorial()` | `GET /api/v1/viajes/{id}` y `/historial` |
+| CU-10 Reasignar | `AsignarViewModel.asignar()` (si está ASIGNADO) | `ViajeRepository.reasignar()` | `PUT /api/v1/viajes/{id}/reasignar` |
+
+## BD local (Room) + backend
+- **Leer:** las pantallas leen Room con `Flow`. Al abrir cada pantalla de inicio (y con el botón ⟳),
+  `SincronizarRepository.sincronizarTodo()` baja del backend lo que ese usuario puede ver y lo guarda en Room.
+- **Escribir:** primero va al backend; lo que responde se guarda en Room (`@Insert(onConflict = REPLACE)`).
+- **Sin conexión (CU-04 A1):** si el backend no responde, se muestran los datos guardados en Room con el aviso
+  "Modo sin conexión".
+- **Login:** al iniciar sesión se limpia Room (`clearAllTables`) y se guarda la sesión nueva.
+
+## Errores típicos
+| Error | Causa | Solución |
+|---|---|---|
+| `CLEARTEXT communication not permitted` | Falta `network_security_config` | Revisar paso 3 y 4 |
+| `Failed to connect to /10.0.2.2:8080` | Backend o gateway apagado | Levantar los 4 MS + gateway |
+| Campos `null` en la app | El nombre del campo no calza con el JSON | Comparar el DTO con Swagger |
+| Funciona en debug y no en el APK release | R8 renombró los DTO | `keepRules/rules.keep` ya los protege |
+
+> `10.0.2.2` solo existe en el **emulador**. En un teléfono físico hay que poner la IP del PC (ej. `192.168.1.20`)
+> en `BASE_URL` y en `network_security_config.xml`.

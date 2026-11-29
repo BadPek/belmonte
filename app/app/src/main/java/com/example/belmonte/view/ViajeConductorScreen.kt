@@ -170,11 +170,16 @@ fun ViajeConductorScreen(
                     }
                 }
 
+                // Error del backend al iniciar/finalizar (ej: transición no permitida)
+                if (vm.mensajeError.isNotEmpty() && !mostrarIncidencia) {
+                    Text(vm.mensajeError, color = MaterialTheme.colorScheme.error)
+                }
+
                 // Incidencias registradas
                 if (incidencias.isNotEmpty()) {
                     Seccion("Incidencias") {
                         incidencias.forEach { i ->
-                            Text("${i.tipoIncidencia}: ${i.descripcion}", fontSize = 14.sp)
+                            Text("${textoIncidencia(i.tipoIncidencia)}: ${i.descripcion}", fontSize = 14.sp)
                             Text(i.fechaRegistro, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(modifier = Modifier.height(6.dp))
                         }
@@ -186,17 +191,16 @@ fun ViajeConductorScreen(
 
     // ---------- Ventana para reportar incidencia ----------
     if (mostrarIncidencia) {
-        var tipo by remember { mutableStateOf("TRAFICO") }
+        var tipo by remember { mutableStateOf("CONGESTION_CRITICA") }
         var descripcion by remember { mutableStateOf("") }
-        val tipos = listOf("TRAFICO" to "Tráfico", "PASAJERO" to "Pasajero", "VEHICULO" to "Vehículo", "OTRO" to "Otro")
 
         AlertDialog(
             onDismissRequest = { mostrarIncidencia = false },
             title = { Text("Reportar incidencia") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // 2 filas de 2 opciones
-                    tipos.chunked(2).forEach { fila ->
+                    // Opciones en filas de a 2 (los códigos son los que acepta el backend)
+                    tiposIncidencia.chunked(2).forEach { fila ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             fila.forEach { (codigo, texto) ->
                                 FilterChip(
@@ -233,12 +237,30 @@ fun ViajeConductorScreen(
     }
 }
 
+// Tipos de incidencia: código del backend (CHECK de la tabla incidencias) -> texto en pantalla
+private val tiposIncidencia = listOf(
+    "COLISION" to "Colisión",
+    "PANNE_MECANICA" to "Panne mecánica",
+    "CONGESTION_CRITICA" to "Congestión",
+    "PASAJERO_NO_SE_PRESENTA" to "No se presentó",
+    "OTRO" to "Otro"
+)
+
+private fun textoIncidencia(codigo: String): String =
+    tiposIncidencia.find { it.first == codigo }?.second ?: codigo
+
 // Abre Google Maps / Waze en esas coordenadas (Intent implícito)
 private fun abrirMapa(context: Context, lat: Double, lng: Double, nombre: String) {
     val uri = Uri.parse("geo:$lat,$lng?q=$lat,$lng(${Uri.encode(nombre)})")
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, uri))
     } catch (e: ActivityNotFoundException) {
-        Toast.makeText(context, "No hay app de mapas instalada", Toast.LENGTH_SHORT).show()
+        // CU-06 A1: no hay app de mapas -> se abre la ubicación en el navegador
+        val web = Uri.parse("https://www.google.com/maps/search/?api=1&query=$lat,$lng")
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, web))
+        } catch (e2: ActivityNotFoundException) {
+            Toast.makeText(context, "No hay app de mapas ni navegador", Toast.LENGTH_SHORT).show()
+        }
     }
 }

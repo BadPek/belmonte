@@ -47,7 +47,7 @@ fun EmpresaScreen(
 
     Scaffold(
         topBar = {
-            BarraBelmonte("Administrador de empresa") {
+            BarraBelmonte("Administrador de empresa", onActualizar = { vm.refrescar() }) {
                 vm.cerrarSesion {
                     navController.navigate(Routes.login) {
                         popUpTo(navController.graph.id) { inclusive = true }
@@ -61,6 +61,9 @@ fun EmpresaScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Aviso si el backend no responde (se muestran los datos guardados en Room)
+            item { AvisoConexion(vm.aviso) }
+
             item {
                 Text(empresa?.razonSocial ?: "", fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Text("Periodo ${vm.periodo}", color = MaterialTheme.colorScheme.onSurfaceVariant)

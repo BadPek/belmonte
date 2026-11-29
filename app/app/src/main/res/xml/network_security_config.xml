@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android bloquea HTTP sin cifrar (cleartext). Lo permitimos SOLO para el backend local:
+     10.0.2.2 = el PC visto desde el emulador; localhost = el mismo dispositivo. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

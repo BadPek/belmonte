@@ -2,8 +2,8 @@ package com.example.belmonte.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Update
 import com.example.belmonte.model.AsignacionCupo
 import com.example.belmonte.model.Cobro
 import com.example.belmonte.model.CobroCupo
@@ -14,29 +14,31 @@ import kotlinx.coroutines.flow.Flow
 interface CobroDao {
 
     // ---------- COBROS (lo que Belmonte le cobra a la empresa) ----------
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun cobroAlmacenarTodos(cobros: List<Cobro>)
+
+    @Query("DELETE FROM cobros WHERE idCobro NOT IN (:ids)")
+    suspend fun cobroBorrarExcepto(ids: List<Long>)
 
     @Query("SELECT * FROM cobros WHERE idEmpresa = :idEmpresa ORDER BY periodo DESC")
     fun cobroListarPorEmpresa(idEmpresa: Long): Flow<List<Cobro>>
 
     // ---------- COBRO_CUPOS (qué incluye cada paquete: 30 auto, 20 van...) ----------
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun cobroCupoAlmacenarTodos(cobroCupos: List<CobroCupo>)
 
+    @Query("DELETE FROM cobro_cupos WHERE idCobroCupo NOT IN (:ids)")
+    suspend fun cobroCupoBorrarExcepto(ids: List<Long>)
+
     // ---------- ASIGNACIONES (cuántos cupos le dio el admin a cada trabajador) ----------
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun asignacionAlmacenar(asignacion: AsignacionCupo)
 
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun asignacionAlmacenarTodos(asignaciones: List<AsignacionCupo>)
 
-    @Update
-    suspend fun asignacionActualizar(asignacion: AsignacionCupo)
-
-    // ¿Este trabajador ya tiene cupos de este paquete? (para sumar o crear)
-    @Query("SELECT * FROM asignaciones_cupo WHERE idCobroCupo = :idCobroCupo AND idUsuario = :idUsuario LIMIT 1")
-    suspend fun asignacionObtener(idCobroCupo: Long, idUsuario: Long): AsignacionCupo?
+    @Query("DELETE FROM asignaciones_cupo WHERE idAsignacion NOT IN (:ids)")
+    suspend fun asignacionBorrarExcepto(ids: List<Long>)
 
     @Query("SELECT * FROM asignaciones_cupo WHERE idCobroCupo = :idCobroCupo")
     fun asignacionListarPorCupo(idCobroCupo: Long): Flow<List<AsignacionCupo>>

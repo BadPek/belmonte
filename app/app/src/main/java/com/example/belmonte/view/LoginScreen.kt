@@ -113,15 +113,16 @@ fun LoginScreen(
 
             Button(
                 onClick = { loginViewModel.login() },
+                enabled = !loginViewModel.cargando,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Iniciar sesión", fontSize = 16.sp)
+                Text(if (loginViewModel.cargando) "Conectando..." else "Iniciar sesión", fontSize = 16.sp)
             }
 
             Spacer(modifier = Modifier.height(24.dp))
             Text(
-                "Usuarios de prueba: clave 1234",
+                "Usuarios de prueba: clave Password123*",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
