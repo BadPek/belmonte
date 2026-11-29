@@ -1,0 +1,142 @@
+package com.belmonte.ms_usuarios.service;
+
+import com.belmonte.ms_usuarios.dto.LoginRequestDTO;
+import com.belmonte.ms_usuarios.dto.UsuarioRequestDTO;
+import com.belmonte.ms_usuarios.dto.UsuarioResponseDTO;
+import com.belmonte.ms_usuarios.exception.CredencialesInvalidasException;
+import com.belmonte.ms_usuarios.exception.RecursoNoEncontradoException;
+import com.belmonte.ms_usuarios.exception.ReglaNegocioException;
+import com.belmonte.ms_usuarios.model.Usuario;
+import com.belmonte.ms_usuarios.repository.RolRepository;
+import com.belmonte.ms_usuarios.repository.UsuarioRepository;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class UsuarioServiceImpl implements UsuarioService {
+
+    private final UsuarioRepository usuarioRepository;
+    private final RolRepository rolRepository;
+    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+
+    public UsuarioServiceImpl(UsuarioRepository usuarioRepository, RolRepository rolRepository) {
+        this.usuarioRepository = usuarioRepository;
+        this.rolRepository = rolRepository;
+    }
+
+    @Override
+    public UsuarioResponseDTO crear(UsuarioRequestDTO request) {
+        if (usuarioRepository.existsByEmail(request.getEmail())) {
+            throw new ReglaNegocioException("El email " + request.getEmail() + " ya está registrado");
+        }
+        if (usuarioRepository.existsByRut(request.getRut())) {
+            throw new ReglaNegocioException("El RUT " + request.getRut() + " ya está registrado");
+        }
+        if (request.getContrasena() == null || request.getContrasena().isBlank()) {
+            throw new ReglaNegocioException("La contraseña es obligatoria");
+        }
+        validarEmpresaSegunRol(request);
+
+        Usuario usuario = new Usuario();
+        copiarDatos(usuario, request);
+        usuario.setPasswordHash(encoder.encode(request.getContrasena()));
+        return toResponseDTO(usuarioRepository.save(usuario));
+    }
+
+    @Override
+    public UsuarioResponseDTO actualizar(Long id, UsuarioRequestDTO request) {
+        Usuario usuario = obtener(id);
+        validarEmpresaSegunRol(request);
+        copiarDatos(usuario, request);
+        if (request.getContrasena() != null && !request.getContrasena().isBlank()) {
+            usuario.setPasswordHash(encoder.encode(request.getContrasena()));
+        }
+        return toResponseDTO(usuarioRepository.save(usuario));
+    }
+
+    @Override
+    public void eliminar(Long id) {
+        if (!usuarioRepository.existsById(id)) {
+            throw new RecursoNoEncontradoException("Usuario con ID " + id + " no encontrado");
+        }
+        usuarioRepository.deleteById(id);
+    }
+
+    @Override
+    public UsuarioResponseDTO buscarPorId(Long id) {
+        return toResponseDTO(obtener(id));
+    }
+
+    // Lista todos, o filtra por rol o por empresa (?idRol=4  ó  ?idEmpresa=1)
+    @Override
+    public List<UsuarioResponseDTO> listar(Integer idRol, Long idEmpresa) {
+        List<Usuario> usuarios;
+        if (idRol != null) {
+            usuarios = usuarioRepository.findByIdRol(idRol);
+        } else if (idEmpresa != null) {
+            usuarios = usuarioRepository.findByIdEmpresa(idEmpresa);
+        } else {
+            usuarios = usuarioRepository.findAll();
+        }
+        return usuarios.stream().map(this::toResponseDTO).toList();
+    }
+
+    // Login: busca por email y compara la contraseña con el hash BCrypt guardado
+    @Override
+    public UsuarioResponseDTO login(LoginRequestDTO request) {
+        Usuario usuario = usuarioRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new CredencialesInvalidasException("Correo o contraseña incorrectos"));
+        if (!Boolean.TRUE.equals(usuario.getActivo())
+                || !encoder.matches(request.getContrasena(), usuario.getPasswordHash())) {
+            throw new CredencialesInvalidasException("Correo o contraseña incorrectos");
+        }
+        return toResponseDTO(usuario);
+    }
+
+    // Regla de negocio: solicitante y admin de empresa deben tener empresa; admin y conductor no
+    private void validarEmpresaSegunRol(UsuarioRequestDTO request) {
+        boolean necesitaEmpresa = request.getIdRol() == 2 || request.getIdRol() == 3;
+        if (necesitaEmpresa && request.getIdEmpresa() == null) {
+            throw new ReglaNegocioException("Este rol debe pertenecer a una empresa");
+        }
+        if (!necesitaEmpresa && request.getIdEmpresa() != null) {
+            throw new ReglaNegocioException("El admin de Belmonte y los conductores no pertenecen a una empresa cliente");
+        }
+    }
+
+    private void copiarDatos(Usuario usuario, UsuarioRequestDTO request) {
+        usuario.setIdRol(request.getIdRol());
+        usuario.setIdEmpresa(request.getIdEmpresa());
+        usuario.setRut(request.getRut());
+        usuario.setNombres(request.getNombres());
+        usuario.setApellidos(request.getApellidos());
+        usuario.setEmail(request.getEmail());
+        usuario.setTelefono(request.getTelefono());
+        usuario.setActivo(request.getActivo() != null ? request.getActivo() : true);
+    }
+
+    private Usuario obtener(Long id) {
+        return usuarioRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario con ID " + id + " no encontrado"));
+    }
+
+    private UsuarioResponseDTO toResponseDTO(Usuario usuario) {
+        String nombreRol = rolRepository.findById(usuario.getIdRol())
+                .map(r -> r.getNombre())
+                .orElse("DESCONOCIDO");
+        return new UsuarioResponseDTO(
+                usuario.getIdUsuario(),
+                usuario.getIdRol(),
+                nombreRol,
+                usuario.getIdEmpresa(),
+                usuario.getRut(),
+                usuario.getNombres(),
+                usuario.getApellidos(),
+                usuario.getEmail(),
+                usuario.getTelefono(),
+                usuario.getActivo()
+        );
+    }
+}

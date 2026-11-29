@@ -1,0 +1,175 @@
+package com.example.belmonte.view
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.TripOrigin
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.belmonte.model.EstadoViaje
+import com.example.belmonte.model.Viaje
+import com.example.belmonte.ui.theme.*
+
+// Logo "B" azul
+@Composable
+fun LogoB(tamano: Dp) {
+    Box(
+        modifier = Modifier
+            .size(tamano)
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.primary),
+        contentAlignment = Alignment.Center
+    ) {
+        Text("B", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = (tamano.value / 2).sp)
+    }
+}
+
+// Barra superior: logo + "Belmonte SpA" + botón cerrar sesión
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BarraBelmonte(subtitulo: String, onCerrarSesion: () -> Unit) {
+    TopAppBar(
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LogoB(36.dp)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text("Belmonte SpA", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(subtitulo, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        },
+        actions = {
+            IconButton(onClick = onCerrarSesion) {
+                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Cerrar sesión")
+            }
+        }
+    )
+}
+
+// Etiqueta de color según el estado del viaje
+@Composable
+fun EtiquetaEstado(estado: String) {
+    val (texto, color) = when (estado) {
+        EstadoViaje.PENDIENTE -> "Pendiente" to Naranjo
+        EstadoViaje.ASIGNADO -> "Asignado" to AzulClaro
+        EstadoViaje.EN_CURSO -> "En curso" to Amarillo
+        EstadoViaje.FINALIZADO -> "Finalizado" to VerdeOk
+        else -> "Cancelado" to RojoError
+    }
+    Text(
+        text = texto,
+        color = color,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(color.copy(alpha = 0.15f))
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    )
+}
+
+// Convierte el id del tipo en su nombre
+fun nombreTipo(idTipo: Int): String = when (idTipo) {
+    1 -> "Auto"
+    2 -> "Van"
+    else -> "Camión"
+}
+
+// Tarjeta de un viaje (como las del mockup)
+@Composable
+fun TarjetaViaje(viaje: Viaje, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Viaje #${viaje.idViaje} · ${nombreTipo(viaje.idTipoVehiculo)}",
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                EtiquetaEstado(viaje.estado)
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            FilaIcono(Icons.Filled.TripOrigin, viaje.direccionOrigen)
+            FilaIcono(Icons.Filled.Place, viaje.direccionDestino)
+            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outline)
+            FilaIcono(Icons.Filled.Schedule, "${viaje.fechaServicio} · ${viaje.horaServicio}")
+        }
+    }
+}
+
+// Ícono pequeño + texto gris
+@Composable
+fun FilaIcono(icono: androidx.compose.ui.graphics.vector.ImageVector, texto: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+        Icon(icono, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(texto, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+// 40450 -> "$40.450"
+fun formatoPesos(monto: Int): String = "$" + "%,d".format(monto).replace(',', '.')
+
+// Tarjeta con título (para agrupar información)
+@Composable
+fun Seccion(titulo: String, contenido: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(titulo, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Spacer(modifier = Modifier.height(8.dp))
+            contenido()
+        }
+    }
+}
+
+// Caja con un número grande y un título abajo
+@Composable
+fun CajaDato(titulo: String, valor: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(valor, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(titulo, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}

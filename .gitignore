@@ -1,0 +1,35 @@
+# ===== Android (carpeta app/) =====
+.gradle/
+build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+output-metadata.json
+
+# Firma del APK release: NUNCA subir la keystore ni sus claves
+*.jks
+*.keystore
+keystore.properties
+
+# ===== Backend Maven (carpeta backend/) =====
+target/
+.mvn/wrapper/maven-wrapper.jar
+HELP.md
+
+# ===== IDEs =====
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+
+# ===== Sistema =====
+.DS_Store
+Thumbs.db

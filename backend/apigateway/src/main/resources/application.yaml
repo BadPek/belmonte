@@ -1,0 +1,32 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: belmonte-api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # La app Android llama SIEMPRE al 8080; el gateway manda cada ruta a su microservicio.
+          # Las rutas deben ser las mismas de los @RequestMapping de los controllers (/api/v1/...).
+          routes:
+            - id: usuarios-service
+              uri: http://localhost:8081
+              predicates:
+                - Path=/api/v1/usuarios/**, /api/v1/empresas/**
+
+            - id: viajes-service
+              uri: http://localhost:8082
+              predicates:
+                - Path=/api/v1/viajes/**
+
+            - id: vehiculos-service
+              uri: http://localhost:8083
+              predicates:
+                - Path=/api/v1/vehiculos/**, /api/v1/tipos-vehiculo/**
+
+            - id: cobros-service
+              uri: http://localhost:8084
+              predicates:
+                - Path=/api/v1/cobros/**, /api/v1/cupos/**

@@ -1,0 +1,60 @@
+package com.belmonte.ms_usuarios.controller;
+
+import com.belmonte.ms_usuarios.dto.LoginRequestDTO;
+import com.belmonte.ms_usuarios.dto.UsuarioRequestDTO;
+import com.belmonte.ms_usuarios.dto.UsuarioResponseDTO;
+import com.belmonte.ms_usuarios.service.UsuarioService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/usuarios")
+public class UsuarioController {
+
+    private final UsuarioService usuarioService;
+
+    public UsuarioController(UsuarioService usuarioService) {
+        this.usuarioService = usuarioService;
+    }
+
+    // Login de la app: devuelve el usuario con su rol, o 401
+    @PostMapping("/login")
+    public ResponseEntity<UsuarioResponseDTO> login(@Valid @RequestBody LoginRequestDTO request) {
+        return ResponseEntity.ok(usuarioService.login(request));
+    }
+
+    @PostMapping
+    public ResponseEntity<UsuarioResponseDTO> crearUsuario(@Valid @RequestBody UsuarioRequestDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.crear(request));
+    }
+
+    // GET /api/v1/usuarios  ·  ?idRol=4 (conductores)  ·  ?idEmpresa=1 (trabajadores de una empresa)
+    @GetMapping
+    public ResponseEntity<List<UsuarioResponseDTO>> listarUsuarios(
+            @RequestParam(required = false) Integer idRol,
+            @RequestParam(required = false) Long idEmpresa) {
+        return ResponseEntity.ok(usuarioService.listar(idRol, idEmpresa));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<UsuarioResponseDTO> obtenerUsuarioPorId(@PathVariable Long id) {
+        return ResponseEntity.ok(usuarioService.buscarPorId(id));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<UsuarioResponseDTO> actualizarUsuario(
+            @PathVariable Long id,
+            @Valid @RequestBody UsuarioRequestDTO request) {
+        return ResponseEntity.ok(usuarioService.actualizar(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminarUsuario(@PathVariable Long id) {
+        usuarioService.eliminar(id);
+        return ResponseEntity.noContent().build();
+    }
+}
