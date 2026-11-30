@@ -30,3 +30,55 @@ spring:
               uri: http://localhost:8084
               predicates:
                 - Path=/api/v1/cobros/**, /api/v1/cupos/**
+
+            # ---------------------------------------------------------------------------
+            # Documentación (Swagger) de cada microservicio, para el selector del gateway.
+            # SetPath: /docs/viajes -> /v3/api-docs del microservicio.
+            # PreserveHostHeader: así "Try it out" llama por el 8080 (pasando por el gateway).
+            # ---------------------------------------------------------------------------
+            - id: usuarios-docs
+              uri: http://localhost:8081
+              predicates:
+                - Path=/docs/usuarios
+              filters:
+                - SetPath=/v3/api-docs
+                - PreserveHostHeader
+
+            - id: viajes-docs
+              uri: http://localhost:8082
+              predicates:
+                - Path=/docs/viajes
+              filters:
+                - SetPath=/v3/api-docs
+                - PreserveHostHeader
+
+            - id: vehiculos-docs
+              uri: http://localhost:8083
+              predicates:
+                - Path=/docs/vehiculos
+              filters:
+                - SetPath=/v3/api-docs
+                - PreserveHostHeader
+
+            - id: cobros-docs
+              uri: http://localhost:8084
+              predicates:
+                - Path=/docs/cobros
+              filters:
+                - SetPath=/v3/api-docs
+                - PreserveHostHeader
+
+# Swagger unificado: http://localhost:8080/swagger-ui.html  (selector arriba a la derecha)
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls-primary-name: ms-viajes
+    urls:
+      - name: ms-usuarios
+        url: /docs/usuarios
+      - name: ms-viajes
+        url: /docs/viajes
+      - name: ms-vehiculos
+        url: /docs/vehiculos
+      - name: ms-cobros
+        url: /docs/cobros

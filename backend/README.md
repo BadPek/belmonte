@@ -116,3 +116,10 @@ Prueban la lógica de los services con repositories falsos (`@Mock`), sin MySQL:
 | `ms-viajes/src/test/.../service/ViajeServiceImplTest.java` | CU-02 cálculo de km extra y rechazos; CU-05/07 transiciones de estado; CU-08 solo el conductor asignado; CU-10 solo se reasigna un viaje ASIGNADO |
 
 Para correrlas: `mvnw.cmd test -Dtest=*ServiceImplTest` (en la carpeta del microservicio).
+
+## Swagger unificado (en el gateway)
+
+Abre **http://localhost:8080/swagger-ui.html** y usa el selector de arriba a la derecha
+("Select a definition") para elegir ms-usuarios, ms-viajes, ms-vehiculos o ms-cobros.
+Se configura en `apigateway/src/main/resources/application.yaml` (rutas `/docs/...` + `springdoc.swagger-ui.urls`).
+Cada microservicio también tiene su propio Swagger en `http://localhost:808X/swagger-ui.html`.
