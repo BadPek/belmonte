@@ -105,3 +105,14 @@ Usuarios de prueba (clave `Password123*`): `valeria.admin@belmonte.test` (admin)
 ## Pendiente / fuera de alcance
 - Seguridad con JWT (el login devuelve el usuario; la app guarda la sesión en Room).
 - Validar cupos en el backend al crear un viaje (hoy lo valida la app antes de enviar).
+
+## Pruebas unitarias (JUnit 5 + Mockito)
+
+Prueban la lógica de los services con repositories falsos (`@Mock`), sin MySQL:
+
+| Archivo | Qué prueba |
+|---|---|
+| `ms-usuarios/src/test/.../service/UsuarioServiceImplTest.java` | CU-01: clave correcta, clave incorrecta, correo inexistente, usuario inactivo |
+| `ms-viajes/src/test/.../service/ViajeServiceImplTest.java` | CU-02 cálculo de km extra y rechazos; CU-05/07 transiciones de estado; CU-08 solo el conductor asignado; CU-10 solo se reasigna un viaje ASIGNADO |
+
+Para correrlas: `mvnw.cmd test -Dtest=*ServiceImplTest` (en la carpeta del microservicio).
