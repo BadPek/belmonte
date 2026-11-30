@@ -1,4 +1,4 @@
-package com.example.belmonte.repository
+package com.example.belmonte.data.repository
 
 import com.example.belmonte.database.AppDatabase
 import com.example.belmonte.model.Usuario

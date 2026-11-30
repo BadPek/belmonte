@@ -1,4 +1,4 @@
-package com.example.belmonte.repository
+package com.example.belmonte.data.repository
 
 import com.example.belmonte.dao.UsuarioDao
 import com.example.belmonte.data.model.LoginRequest

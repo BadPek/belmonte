@@ -1,4 +1,4 @@
-package com.example.belmonte.repository
+package com.example.belmonte.data.repository
 
 import com.example.belmonte.dao.CobroDao
 import com.example.belmonte.data.model.AsignacionRequest

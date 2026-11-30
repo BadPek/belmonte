@@ -17,7 +17,7 @@ Pantalla (Compose)  →  ViewModel  →  Repository  →  Api (Retrofit)  →  A
 | 5. Modelos de la API | `java/.../data/model/` (`UsuarioDto`, `ViajeDto`, `VehiculoDto`, `CobroDto`, `ErrorDto`) |
 | 6. Cliente | `java/.../data/remote/RetrofitClient.kt` (`BASE_URL = http://10.0.2.2:8080/`) |
 | 7. Interfaces con `@GET/@POST/@PUT` | `java/.../data/remote/UsuarioApi.kt`, `ViajeApi.kt`, `VehiculoApi.kt`, `CobroApi.kt` |
-| 8. Repositories | `java/.../repository/` (cada uno recibe su Api de `RetrofitClient`) |
+| 8. Repositories | `java/.../data/repository/` (cada uno recibe su Api de `RetrofitClient`) |
 | Errores | `java/.../data/remote/ApiError.kt` (lee el JSON de `GlobalExceptionHandler`) |
 
 ## Caso de uso → código de la app

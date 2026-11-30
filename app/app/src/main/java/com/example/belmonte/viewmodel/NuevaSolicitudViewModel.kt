@@ -12,10 +12,10 @@ import com.example.belmonte.database.AppDatabase
 import com.example.belmonte.model.Lugar
 import com.example.belmonte.model.TipoVehiculo
 import com.example.belmonte.model.Usuario
-import com.example.belmonte.repository.CobroRepository
-import com.example.belmonte.repository.UsuarioRepository
-import com.example.belmonte.repository.VehiculoRepository
-import com.example.belmonte.repository.ViajeRepository
+import com.example.belmonte.data.repository.CobroRepository
+import com.example.belmonte.data.repository.UsuarioRepository
+import com.example.belmonte.data.repository.VehiculoRepository
+import com.example.belmonte.data.repository.ViajeRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

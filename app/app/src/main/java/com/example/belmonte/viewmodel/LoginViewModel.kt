@@ -8,7 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.belmonte.data.remote.ApiError
 import com.example.belmonte.database.AppDatabase
-import com.example.belmonte.repository.UsuarioRepository
+import com.example.belmonte.data.repository.UsuarioRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

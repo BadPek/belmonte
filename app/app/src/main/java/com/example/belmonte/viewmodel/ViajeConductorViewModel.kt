@@ -12,8 +12,8 @@ import com.example.belmonte.database.AppDatabase
 import com.example.belmonte.model.EstadoViaje
 import com.example.belmonte.model.Incidencia
 import com.example.belmonte.model.Viaje
-import com.example.belmonte.repository.UsuarioRepository
-import com.example.belmonte.repository.ViajeRepository
+import com.example.belmonte.data.repository.UsuarioRepository
+import com.example.belmonte.data.repository.ViajeRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

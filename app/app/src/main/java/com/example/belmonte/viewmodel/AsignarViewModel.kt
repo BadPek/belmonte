@@ -15,9 +15,9 @@ import com.example.belmonte.model.Rol
 import com.example.belmonte.model.Usuario
 import com.example.belmonte.model.Vehiculo
 import com.example.belmonte.model.Viaje
-import com.example.belmonte.repository.UsuarioRepository
-import com.example.belmonte.repository.VehiculoRepository
-import com.example.belmonte.repository.ViajeRepository
+import com.example.belmonte.data.repository.UsuarioRepository
+import com.example.belmonte.data.repository.VehiculoRepository
+import com.example.belmonte.data.repository.ViajeRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
