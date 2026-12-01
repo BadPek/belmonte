@@ -66,7 +66,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 // A2: backend apagado o sin red -> "Sin conexión al servidor central"
                 mensajeError = ApiError.mensaje(e)
-                println("FSR: error en login -> ${e.message}")
+                println("FSR: error en login -> ${e.javaClass.simpleName}: ${e.message}")
             } finally {
                 cargando = false
             }

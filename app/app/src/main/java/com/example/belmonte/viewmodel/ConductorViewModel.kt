@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.belmonte.data.remote.ApiError
 import com.example.belmonte.database.AppDatabase
 import com.example.belmonte.model.Usuario
+import com.example.belmonte.notificaciones.Notificaciones
 import com.example.belmonte.model.Viaje
 import com.example.belmonte.data.repository.SincronizarRepository
 import com.example.belmonte.data.repository.UsuarioRepository
@@ -34,6 +35,9 @@ class ConductorViewModel(application: Application) : AndroidViewModel(applicatio
     private val _viajes = MutableStateFlow<List<Viaje>>(emptyList())
     val viajes: StateFlow<List<Viaje>> = _viajes.asStateFlow()
 
+    // Viajes asignados que ya se avisaron con notificación (para no repetir el aviso)
+    private var asignadosAvisados = emptySet<Long>()
+
     init {
         val db = AppDatabase.getDatabase(application)
         usuarioRepository = UsuarioRepository(db.usuarioDao())
@@ -57,14 +61,28 @@ class ConductorViewModel(application: Application) : AndroidViewModel(applicatio
     fun refrescar() {
         viewModelScope.launch {
             try {
-                sincronizador.sincronizarTodo()
+                val usuario = sincronizador.sincronizarTodo()
                 aviso = ""
+                if (usuario != null) avisarViajesAsignados(usuario.idUsuario)
             } catch (e: Exception) {
                 aviso = if (ApiError.esSinConexion(e)) "Modo sin conexión: mostrando los últimos datos guardados"
                         else ApiError.mensaje(e)
-                println("FSR: error sincronizando -> ${e.message}")
+                println("FSR: error sincronizando -> ${e.javaClass.simpleName}: ${e.message}")
             }
         }
+    }
+
+    // Notificación cuando el admin le asigna viajes nuevos al conductor
+    private suspend fun avisarViajesAsignados(idConductor: Long) {
+        val asignados = viajeRepository.listarAsignadosDeConductor(idConductor)
+        val nuevos = asignados.filter { it.idViaje !in asignadosAvisados }
+        if (nuevos.isNotEmpty()) {
+            val texto = if (nuevos.size == 1)
+                "Viaje #${nuevos[0].idViaje}: ${nuevos[0].fechaServicio} ${nuevos[0].horaServicio}, ${nuevos[0].direccionOrigen}"
+            else "Tienes ${nuevos.size} viajes nuevos por iniciar"
+            Notificaciones.mostrar(getApplication<Application>(), 1, "Nuevo viaje asignado", texto)
+        }
+        asignadosAvisados = asignados.map { it.idViaje }.toSet()
     }
 
     fun cerrarSesion(alTerminar: () -> Unit) {

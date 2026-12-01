@@ -5,6 +5,9 @@
     <!-- Permiso para conectarse al backend (API REST) -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Notificaciones (Android 13+ hay que pedírselo al usuario al abrir la app) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"

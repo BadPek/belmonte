@@ -13,7 +13,9 @@ android {
     defaultConfig {
         applicationId = "com.example.belmonte"
         minSdk = 36
-        targetSdk = 37
+        // 36 y no 37: Android 17 bloquea la red local (10.0.2.2 = el PC) a las apps que apuntan a SDK 37
+        // si no piden el permiso ACCESS_LOCAL_NETWORK. Con 36 la app puede llamar al backend local.
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0"
 

@@ -9,12 +9,14 @@ import com.example.belmonte.data.model.ViajeRequest
 import com.example.belmonte.data.model.aEntidad
 import com.example.belmonte.data.remote.RetrofitClient
 import com.example.belmonte.data.remote.ViajeApi
+import com.example.belmonte.model.EstadoViaje
 import com.example.belmonte.model.HistorialEstado
 import com.example.belmonte.model.Incidencia
 import com.example.belmonte.model.Rol
 import com.example.belmonte.model.Usuario
 import com.example.belmonte.model.Viaje
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 // Patrón: cada escritura va PRIMERO al backend; lo que responde se guarda en Room.
 // Las pantallas observan Room (Flow), así se actualizan solas y funcionan sin conexión.
@@ -91,6 +93,10 @@ class ViajeRepository(
 
     fun listarPorConductor(idConductor: Long): Flow<List<Viaje>> =
         viajeDao.viajeListarPorConductor(idConductor)
+
+    // Lectura única (no Flow) de los viajes ASIGNADO del conductor, para la notificación
+    suspend fun listarAsignadosDeConductor(idConductor: Long): List<Viaje> =
+        viajeDao.viajeListarPorConductor(idConductor).first().filter { it.estado == EstadoViaje.ASIGNADO }
 
     fun listarPorEstado(estado: String): Flow<List<Viaje>> =
         viajeDao.viajeListarPorEstado(estado)

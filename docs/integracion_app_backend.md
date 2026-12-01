@@ -52,3 +52,15 @@ Pantalla (Compose)  →  ViewModel  →  Repository  →  Api (Retrofit)  →  A
 
 > `10.0.2.2` solo existe en el **emulador**. En un teléfono físico hay que poner la IP del PC (ej. `192.168.1.20`)
 > en `BASE_URL` y en `network_security_config.xml`.
+
+## Android 17 y la red local (por qué `targetSdk = 36`)
+Desde Android 17 (API 37), una app con `targetSdk = 37` **no puede conectarse a la red local** (incluido `10.0.2.2`,
+que es el PC visto desde el emulador) si no pide el permiso `ACCESS_LOCAL_NETWORK`. El síntoma es
+"Sin conexión al servidor central" aunque el backend responda en el navegador. Con `targetSdk = 36` la app mantiene
+el acceso (permiso implícito por tener `INTERNET`). `compileSdk` sigue en 37.
+
+## Notificaciones
+- `AndroidManifest.xml`: permiso `POST_NOTIFICATIONS`.
+- `MainActivity.kt`: al abrir la app se pide el permiso (`rememberLauncherForActivityResult` + `RequestPermission`).
+- `notificaciones/Notificaciones.kt`: crea el canal "Viajes" y muestra la notificación.
+- Conductor: aviso "Nuevo viaje asignado" al sincronizar. Solicitante: aviso cuando su viaje cambia de estado.

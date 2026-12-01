@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.belmonte.data.remote.ApiError
 import com.example.belmonte.database.AppDatabase
+import com.example.belmonte.notificaciones.Notificaciones
 import com.example.belmonte.model.Usuario
 import com.example.belmonte.model.Viaje
 import com.example.belmonte.data.repository.CobroRepository
@@ -17,6 +18,7 @@ import com.example.belmonte.data.repository.ViajeRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.YearMonth
 
@@ -73,8 +75,18 @@ class SolicitanteViewModel(application: Application) : AndroidViewModel(applicat
     fun refrescar() {
         viewModelScope.launch {
             try {
+                // Estado de cada viaje ANTES de sincronizar, para avisar lo que cambió
+                val antes = _viajes.value.associate { it.idViaje to it.estado }
                 sincronizador.sincronizarTodo()
                 aviso = ""
+                val despues = _usuario.value?.let { viajeRepository.listarPorSolicitante(it.idUsuario).first() }
+                    ?: emptyList()
+                despues
+                    .filter { v -> antes[v.idViaje] != null && antes[v.idViaje] != v.estado }
+                    .forEach { v ->
+                        Notificaciones.mostrar(getApplication<Application>(), v.idViaje.toInt(),
+                            "Tu viaje #${v.idViaje} cambió", "Ahora está ${v.estado.replace('_', ' ')}")
+                    }
             } catch (e: Exception) {
                 aviso = if (ApiError.esSinConexion(e)) "Modo sin conexión: mostrando los últimos datos guardados"
                         else ApiError.mensaje(e)
