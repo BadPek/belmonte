@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -55,15 +56,25 @@ fun AdminScreen(
                 }
             }
 
-            // Crear usuarios (trabajadores, conductores, admins de empresa...)
+            // Gestión de usuarios: ver la lista o crear uno nuevo
             item {
-                OutlinedButton(
-                    onClick = { navController.navigate(Routes.nuevoUsuario) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Filled.PersonAdd, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Nuevo usuario")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { navController.navigate(Routes.usuarios) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Filled.Group, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Usuarios")
+                    }
+                    OutlinedButton(
+                        onClick = { navController.navigate(Routes.nuevoUsuario) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Filled.PersonAdd, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Nuevo usuario")
+                    }
                 }
             }
 

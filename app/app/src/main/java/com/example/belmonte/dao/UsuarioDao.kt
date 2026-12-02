@@ -27,6 +27,10 @@ interface UsuarioDao {
     @Query("SELECT * FROM usuarios WHERE idUsuario = :id")
     suspend fun usuarioObtenerInfo(id: Long): Usuario?
 
+    // Admin de Belmonte: todos los usuarios, ordenados por rol y apellido
+    @Query("SELECT * FROM usuarios ORDER BY rol, apellidos, nombres")
+    fun usuarioListarTodos(): Flow<List<Usuario>>
+
     @Query("SELECT * FROM usuarios WHERE rol = :rol")
     fun usuarioListarPorRol(rol: String): Flow<List<Usuario>>
 

@@ -16,6 +16,7 @@ import com.example.belmonte.view.NuevaSolicitudScreen
 import com.example.belmonte.view.NuevoUsuarioScreen
 import com.example.belmonte.view.QrScreen
 import com.example.belmonte.view.SolicitanteScreen
+import com.example.belmonte.view.UsuariosScreen
 import com.example.belmonte.view.ViajeConductorScreen
 
 @Composable
@@ -42,6 +43,7 @@ fun AppNavigation() {
 
         // ---------- Admin Belmonte ----------
         composable(Routes.inicioAdmin) { AdminScreen(navController) }
+        composable(Routes.usuarios) { UsuariosScreen(navController) }
         composable(Routes.nuevoUsuario) { NuevoUsuarioScreen(navController) }
         composable(
             route = "${Routes.asignarViaje}/{idViaje}",

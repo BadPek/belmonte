@@ -30,6 +30,10 @@ class UsuarioRepository(
     // Baja los usuarios que este usuario necesita ver y los guarda en Room
     suspend fun sincronizar(usuario: Usuario) {
         val lista = mutableListOf(usuario)
+        // Admin de Belmonte: ve a todos los usuarios (pantalla "Usuarios")
+        if (usuario.rol == Rol.ADMIN) {
+            lista += api.listar().map { it.aEntidad() }
+        }
         // Conductores: el admin los asigna y el solicitante ve el suyo (CU-03, CU-09)
         lista += api.listar(idRol = ROL_CONDUCTOR).map { it.aEntidad() }
         // Trabajadores de su empresa (admin de empresa reparte cupos)
@@ -40,6 +44,14 @@ class UsuarioRepository(
         usuarioDao.usuarioAlmacenarTodos(unicos)
         usuarioDao.usuarioBorrarExcepto(unicos.map { it.idUsuario })
 
+        usuarioDao.empresaAlmacenarTodos(api.listarEmpresas().map { it.aEntidad() })
+    }
+
+    // Admin: baja TODOS los usuarios del backend (GET /api/v1/usuarios sin filtros) y los deja en Room
+    suspend fun sincronizarTodos() {
+        val lista = api.listar().map { it.aEntidad() }
+        usuarioDao.usuarioAlmacenarTodos(lista)
+        usuarioDao.usuarioBorrarExcepto(lista.map { it.idUsuario })
         usuarioDao.empresaAlmacenarTodos(api.listarEmpresas().map { it.aEntidad() })
     }
 
@@ -71,6 +83,9 @@ class UsuarioRepository(
 
     suspend fun obtenerUsuario(id: Long): Usuario? =
         usuarioDao.usuarioObtenerInfo(id)
+
+    fun listarTodos(): Flow<List<Usuario>> =
+        usuarioDao.usuarioListarTodos()
 
     fun listarPorRol(rol: String): Flow<List<Usuario>> =
         usuarioDao.usuarioListarPorRol(rol)

@@ -72,8 +72,9 @@ el acceso (permiso implícito por tener `INTERNET`). `compileSdk` sigue en 37.
   coordenadas que vienen del backend. Se muestra en el detalle del viaje (solicitante) y en el viaje del conductor.
 - Los mapas base salen de `tiles.openfreemap.org` (HTTPS, por eso no va en network_security_config).
 
-## Usuarios: crear y cambiar contraseña
+## Usuarios: listar, crear y cambiar contraseña
 | Qué | Pantalla / ViewModel | Endpoint |
 |---|---|---|
+| Admin ve todos los usuarios (filtro por rol) | `UsuariosScreen` / `UsuariosViewModel` (botón "Usuarios" en AdminScreen) | `GET /api/v1/usuarios` → se guarda en Room |
 | Admin crea usuario | `NuevoUsuarioScreen` / `NuevoUsuarioViewModel` (botón "Nuevo usuario" en AdminScreen) | `POST /api/v1/usuarios` |
 | Cambiar contraseña | Ícono de llave en la barra (`DialogoCambiarContrasena` en Componentes.kt) / `CuentaViewModel` | `PUT /api/v1/usuarios/{id}/contrasena` |

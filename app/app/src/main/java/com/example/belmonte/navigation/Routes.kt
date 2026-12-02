@@ -15,6 +15,7 @@ object Routes {
 
     const val asignarViaje = "asignarViaje"
     const val nuevoUsuario = "nuevoUsuario"
+    const val usuarios = "usuarios"
 
     const val viajeConductor = "viajeConductor"
 }
