@@ -58,3 +58,22 @@ fun EmpresaDto.aEntidad() = Empresa(
     telefono = telefono ?: "",
     emailContacto = emailContacto ?: ""
 )
+
+// POST /api/v1/usuarios  (el admin crea un usuario; el backend guarda la clave con BCrypt)
+data class UsuarioRequest(
+    val idRol: Int,                 // 1 admin, 2 admin empresa, 3 solicitante, 4 conductor
+    val idEmpresa: Long?,           // solo roles 2 y 3
+    val rut: String,
+    val nombres: String,
+    val apellidos: String,
+    val email: String,
+    val contrasena: String,
+    val telefono: String,
+    val claseLicencia: String?      // solo conductores
+)
+
+// PUT /api/v1/usuarios/{id}/contrasena
+data class CambioContrasenaRequest(
+    val actual: String,
+    val nueva: String
+)

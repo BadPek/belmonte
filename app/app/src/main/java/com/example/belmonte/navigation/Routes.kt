@@ -14,6 +14,7 @@ object Routes {
     const val qr = "qr"
 
     const val asignarViaje = "asignarViaje"
+    const val nuevoUsuario = "nuevoUsuario"
 
     const val viajeConductor = "viajeConductor"
 }

@@ -7,12 +7,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.TripOrigin
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.belmonte.viewmodel.CuentaViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +50,11 @@ fun LogoB(tamano: Dp) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BarraBelmonte(subtitulo: String, onActualizar: (() -> Unit)? = null, onCerrarSesion: () -> Unit) {
+    var cambiarClave by remember { mutableStateOf(false) }
+    if (cambiarClave) {
+        DialogoCambiarContrasena(onCerrar = { cambiarClave = false })
+    }
+
     TopAppBar(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -60,9 +73,64 @@ fun BarraBelmonte(subtitulo: String, onActualizar: (() -> Unit)? = null, onCerra
                     Icon(Icons.Filled.Refresh, contentDescription = "Actualizar")
                 }
             }
+            // Cambiar mi contraseña
+            IconButton(onClick = { cambiarClave = true }) {
+                Icon(Icons.Filled.Key, contentDescription = "Cambiar contraseña")
+            }
             IconButton(onClick = onCerrarSesion) {
                 Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Cerrar sesión")
             }
+        }
+    )
+}
+
+// Ventana para cambiar la contraseña (PUT /api/v1/usuarios/{id}/contrasena)
+@Composable
+fun DialogoCambiarContrasena(onCerrar: () -> Unit, vm: CuentaViewModel = viewModel()) {
+    val cerrar = {
+        vm.limpiar()
+        onCerrar()
+    }
+    AlertDialog(
+        onDismissRequest = cerrar,
+        title = { Text(if (vm.listo) "Contraseña actualizada" else "Cambiar contraseña") },
+        text = {
+            if (vm.listo) {
+                Text("Desde ahora inicia sesión con tu contraseña nueva.")
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = vm.actual, onValueChange = { vm.actual = it },
+                        label = { Text("Contraseña actual") }, singleLine = true,
+                        visualTransformation = PasswordVisualTransformation()
+                    )
+                    OutlinedTextField(
+                        value = vm.nueva, onValueChange = { vm.nueva = it },
+                        label = { Text("Nueva (mínimo 8)") }, singleLine = true,
+                        visualTransformation = PasswordVisualTransformation()
+                    )
+                    OutlinedTextField(
+                        value = vm.repetir, onValueChange = { vm.repetir = it },
+                        label = { Text("Repite la nueva") }, singleLine = true,
+                        visualTransformation = PasswordVisualTransformation()
+                    )
+                    if (vm.mensajeError.isNotEmpty()) {
+                        Text(vm.mensajeError, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (vm.listo) {
+                TextButton(onClick = cerrar) { Text("Listo") }
+            } else {
+                TextButton(onClick = { vm.guardar() }, enabled = !vm.enviando) {
+                    Text(if (vm.enviando) "Guardando..." else "Guardar")
+                }
+            }
+        },
+        dismissButton = {
+            if (!vm.listo) TextButton(onClick = cerrar) { Text("Cancelar") }
         }
     )
 }

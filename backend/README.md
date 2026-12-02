@@ -33,6 +33,7 @@ manda cada ruta a su microservicio según el path.
 | POST | `/api/v1/viajes` | Pedir un viaje (queda PENDIENTE, calcula distancia y cargo extra) |
 | GET | `/api/v1/viajes` · `?idSolicitante=` · `?idConductor=` · `?idEmpresa=` · `?idEstado=` | Listar con filtro |
 | GET | `/api/v1/viajes/{id}` | Detalle |
+| PUT | `/api/v1/usuarios/{id}/contrasena` | Cambiar contraseña (revisa la actual con BCrypt) |
 | PUT | `/api/v1/viajes/{id}/asignar` | Admin asigna conductor y vehículo (solo PENDIENTE) |
 | PUT | `/api/v1/viajes/{id}/reasignar` | Admin cambia el conductor de un viaje ASIGNADO, con motivo |
 | GET | `/api/v1/viajes/{id}/reasignaciones` | Historial de reasignaciones |
@@ -129,3 +130,10 @@ Cada microservicio también tiene su propio Swagger en `http://localhost:808X/sw
 En la raíz del repo está **`levantar_backend.bat`**: abre una ventana por servicio, en orden
 (vehículos → usuarios → viajes → cobros → gateway) con `java -jar`. Si falta un `.jar`, lo compila.
 Antes enciende MySQL en XAMPP. Para apagar un servicio, cierra su ventana.
+
+## Gestión de usuarios
+- `POST /api/v1/usuarios`: el admin de Belmonte crea usuarios desde la app (pantalla "Nuevo usuario").
+  La contraseña se guarda con BCrypt. Si el rol es CONDUCTOR (4) también se crea la fila en `conductores`
+  (clase de licencia obligatoria), para que se le puedan asignar viajes.
+- `PUT /api/v1/usuarios/{id}/contrasena` con `{ "actual": "...", "nueva": "..." }`: cada usuario cambia su clave
+  (ícono de la llave en la app). Responde 400 si la actual no coincide o si la nueva tiene menos de 8 caracteres.

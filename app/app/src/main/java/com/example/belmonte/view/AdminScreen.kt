@@ -3,6 +3,8 @@ package com.example.belmonte.view
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -50,6 +52,18 @@ fun AdminScreen(
                     CajaDato("Pendientes", "${pendientes.size}", Modifier.weight(1f))
                     CajaDato("Asignados", "${asignados.size}", Modifier.weight(1f))
                     CajaDato("En curso", "${enCurso.size}", Modifier.weight(1f))
+                }
+            }
+
+            // Crear usuarios (trabajadores, conductores, admins de empresa...)
+            item {
+                OutlinedButton(
+                    onClick = { navController.navigate(Routes.nuevoUsuario) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Filled.PersonAdd, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Nuevo usuario")
                 }
             }
 

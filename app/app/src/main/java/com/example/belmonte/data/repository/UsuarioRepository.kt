@@ -1,7 +1,9 @@
 package com.example.belmonte.data.repository
 
 import com.example.belmonte.dao.UsuarioDao
+import com.example.belmonte.data.model.CambioContrasenaRequest
 import com.example.belmonte.data.model.LoginRequest
+import com.example.belmonte.data.model.UsuarioRequest
 import com.example.belmonte.data.model.aEntidad
 import com.example.belmonte.data.remote.RetrofitClient
 import com.example.belmonte.data.remote.UsuarioApi
@@ -41,6 +43,17 @@ class UsuarioRepository(
         usuarioDao.empresaAlmacenarTodos(api.listarEmpresas().map { it.aEntidad() })
     }
 
+    // Admin: crea el usuario en el backend y lo guarda en Room
+    suspend fun crear(request: UsuarioRequest): Usuario {
+        val usuario = api.crear(request).aEntidad()
+        usuarioDao.usuarioAlmacenar(usuario)
+        return usuario
+    }
+
+    suspend fun cambiarContrasena(idUsuario: Long, actual: String, nueva: String) {
+        api.cambiarContrasena(idUsuario, CambioContrasenaRequest(actual, nueva))
+    }
+
     // Si un usuario no está en Room, lo pide al backend y lo guarda
     suspend fun obtenerUsuarioRemoto(id: Long): Usuario {
         val usuario = api.obtener(id).aEntidad()
@@ -64,6 +77,9 @@ class UsuarioRepository(
 
     fun listarPorEmpresa(idEmpresa: Long): Flow<List<Usuario>> =
         usuarioDao.usuarioListarPorEmpresa(idEmpresa)
+
+    fun listarEmpresas(): Flow<List<Empresa>> =
+        usuarioDao.empresaListar()
 
     suspend fun obtenerEmpresa(id: Long): Empresa? =
         usuarioDao.empresaObtener(id)

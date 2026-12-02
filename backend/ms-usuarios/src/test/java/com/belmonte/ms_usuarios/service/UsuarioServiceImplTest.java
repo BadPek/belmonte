@@ -5,6 +5,7 @@ import com.belmonte.ms_usuarios.dto.UsuarioResponseDTO;
 import com.belmonte.ms_usuarios.exception.CredencialesInvalidasException;
 import com.belmonte.ms_usuarios.model.Rol;
 import com.belmonte.ms_usuarios.model.Usuario;
+import com.belmonte.ms_usuarios.repository.ConductorRepository;
 import com.belmonte.ms_usuarios.repository.RolRepository;
 import com.belmonte.ms_usuarios.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,9 @@ class UsuarioServiceImplTest {
 
     @Mock
     private RolRepository rolRepository;
+
+    @Mock
+    private ConductorRepository conductorRepository;
 
     @InjectMocks
     private UsuarioServiceImpl usuarioService;

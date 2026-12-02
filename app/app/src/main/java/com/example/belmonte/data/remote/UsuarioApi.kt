@@ -1,11 +1,14 @@
 package com.example.belmonte.data.remote
 
+import com.example.belmonte.data.model.CambioContrasenaRequest
 import com.example.belmonte.data.model.EmpresaDto
 import com.example.belmonte.data.model.LoginRequest
 import com.example.belmonte.data.model.UsuarioDto
+import com.example.belmonte.data.model.UsuarioRequest
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -25,6 +28,14 @@ interface UsuarioApi {
 
     @GET("api/v1/usuarios/{id}")
     suspend fun obtener(@Path("id") id: Long): UsuarioDto
+
+    // El admin de Belmonte crea un usuario nuevo
+    @POST("api/v1/usuarios")
+    suspend fun crear(@Body request: UsuarioRequest): UsuarioDto
+
+    // Cada usuario cambia su propia contraseña (el backend revisa la actual)
+    @PUT("api/v1/usuarios/{id}/contrasena")
+    suspend fun cambiarContrasena(@Path("id") id: Long, @Body request: CambioContrasenaRequest): UsuarioDto
 
     @GET("api/v1/empresas")
     suspend fun listarEmpresas(): List<EmpresaDto>

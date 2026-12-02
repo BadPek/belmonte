@@ -1,5 +1,7 @@
 package com.belmonte.ms_usuarios.dto;
 
+import java.time.LocalDate;
+
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -38,4 +40,8 @@ public class UsuarioRequestDTO {
     private String telefono;
 
     private Boolean activo = true;
+
+    // Solo para rol CONDUCTOR (4): se guardan en la tabla conductores
+    private String claseLicencia;
+    private LocalDate vencimientoLicencia;
 }

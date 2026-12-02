@@ -1,5 +1,6 @@
 package com.belmonte.ms_usuarios.controller;
 
+import com.belmonte.ms_usuarios.dto.CambioContrasenaDTO;
 import com.belmonte.ms_usuarios.dto.LoginRequestDTO;
 import com.belmonte.ms_usuarios.dto.UsuarioRequestDTO;
 import com.belmonte.ms_usuarios.dto.UsuarioResponseDTO;
@@ -50,6 +51,14 @@ public class UsuarioController {
             @PathVariable Long id,
             @Valid @RequestBody UsuarioRequestDTO request) {
         return ResponseEntity.ok(usuarioService.actualizar(id, request));
+    }
+
+    // Cambiar contraseña: { "actual": "...", "nueva": "..." }
+    @PutMapping("/{id}/contrasena")
+    public ResponseEntity<UsuarioResponseDTO> cambiarContrasena(
+            @PathVariable Long id,
+            @Valid @RequestBody CambioContrasenaDTO request) {
+        return ResponseEntity.ok(usuarioService.cambiarContrasena(id, request));
     }
 
     @DeleteMapping("/{id}")

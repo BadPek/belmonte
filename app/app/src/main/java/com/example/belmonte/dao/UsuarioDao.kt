@@ -37,6 +37,9 @@ interface UsuarioDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun empresaAlmacenarTodos(empresas: List<Empresa>)
 
+    @Query("SELECT * FROM empresas ORDER BY razonSocial")
+    fun empresaListar(): Flow<List<Empresa>>
+
     @Query("SELECT * FROM empresas WHERE idEmpresa = :id")
     suspend fun empresaObtener(id: Long): Empresa?
 
