@@ -35,22 +35,16 @@ import com.example.belmonte.model.EstadoViaje
 import com.example.belmonte.model.Viaje
 import com.example.belmonte.ui.theme.*
 
-// Logo Belmonte (res/drawable/ic_logo_belmonte.xml): ruta origen -> destino
+// Logo Belmonte (res/drawable-nodpi/logo_belmonte.png): la "B" con líneas de velocidad
 @Composable
 fun LogoB(tamano: Dp) {
-    Box(
+    Image(
+        painter = painterResource(R.drawable.logo_belmonte),
+        contentDescription = "Logo Belmonte",
         modifier = Modifier
             .size(tamano)
-            .clip(RoundedCornerShape(tamano * 0.25f))
-            .background(MaterialTheme.colorScheme.primary),
-        contentAlignment = Alignment.Center
-    ) {
-        Image(
-            painter = painterResource(R.drawable.ic_logo_belmonte),
-            contentDescription = "Logo Belmonte",
-            modifier = Modifier.size(tamano * 0.8f)
-        )
-    }
+            .clip(RoundedCornerShape(tamano * 0.22f))
+    )
 }
 
 // Barra superior: logo + "Belmonte SpA" + botón actualizar (opcional) + botón cerrar sesión
