@@ -28,21 +28,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.example.belmonte.R
 import com.example.belmonte.model.EstadoViaje
 import com.example.belmonte.model.Viaje
 import com.example.belmonte.ui.theme.*
 
-// Logo "B" azul
+// Logo Belmonte (res/drawable/ic_logo_belmonte.xml): ruta origen -> destino
 @Composable
 fun LogoB(tamano: Dp) {
     Box(
         modifier = Modifier
             .size(tamano)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(tamano * 0.25f))
             .background(MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.Center
     ) {
-        Text("B", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = (tamano.value / 2).sp)
+        Image(
+            painter = painterResource(R.drawable.ic_logo_belmonte),
+            contentDescription = "Logo Belmonte",
+            modifier = Modifier.size(tamano * 0.8f)
+        )
     }
 }
 

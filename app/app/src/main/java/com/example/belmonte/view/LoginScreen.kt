@@ -56,22 +56,14 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Logo "B" como en el mockup
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("B", color = MaterialTheme.colorScheme.onPrimary, fontSize = 40.sp, fontWeight = FontWeight.Bold)
-            }
+            // Logo Belmonte (el mismo del ícono de la app)
+            LogoB(88.dp)
 
             Spacer(modifier = Modifier.height(16.dp))
             Text("Belmonte SpA", fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Text("Traslados corporativos", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(modifier = Modifier.height(32.dp))
-            Text("bienvenido", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text("Bienvenido", fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(45.dp))
             OutlinedTextField(
                 value = loginViewModel.mail,
@@ -120,12 +112,6 @@ fun LoginScreen(
                 Text(if (loginViewModel.cargando) "Conectando..." else "Iniciar sesión", fontSize = 16.sp)
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                "Usuarios de prueba: clave Password123*",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }
