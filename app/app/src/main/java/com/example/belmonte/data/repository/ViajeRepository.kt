@@ -13,11 +13,15 @@ import com.example.belmonte.data.remote.ViajeApi
 import com.example.belmonte.model.EstadoViaje
 import com.example.belmonte.model.HistorialEstado
 import com.example.belmonte.model.Incidencia
+import com.example.belmonte.model.OperacionPendiente
 import com.example.belmonte.model.Rol
 import com.example.belmonte.model.Usuario
 import com.example.belmonte.model.Viaje
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import retrofit2.HttpException
+import java.io.IOException
+import java.time.LocalDateTime
 
 // Patrón: cada escritura va PRIMERO al backend; lo que responde se guarda en Room.
 // Las pantallas observan Room (Flow), así se actualizan solas y funcionan sin conexión.
@@ -81,6 +85,69 @@ class ViajeRepository(
     suspend fun reportarIncidencia(idViaje: Long, request: IncidenciaRequest) {
         viajeDao.incidenciaAlmacenar(api.reportarIncidencia(idViaje, request).aEntidad())
     }
+
+    // ---------- SIN SEÑAL (CU-05 A1 / CU-08 A1) ----------
+
+    // Cambia el estado SOLO en Room y deja la operación pendiente para enviarla después
+    suspend fun cambiarEstadoSinConexion(viaje: Viaje, idEstado: Int, idUsuario: Long, observacion: String?): Viaje {
+        val estadoTexto = if (idEstado == 3) EstadoViaje.EN_CURSO else EstadoViaje.FINALIZADO
+        val local = viaje.copy(estado = estadoTexto)
+        viajeDao.viajeAlmacenar(local)
+        viajeDao.pendienteGuardar(
+            OperacionPendiente(
+                tipo = OperacionPendiente.ESTADO, idViaje = viaje.idViaje, idUsuario = idUsuario,
+                idEstado = idEstado, observacion = "$observacion (registrado sin señal)",
+                creada = LocalDateTime.now().toString()
+            )
+        )
+        return local
+    }
+
+    // Guarda la incidencia en Room (con id negativo = temporal) y la deja pendiente
+    suspend fun reportarIncidenciaSinConexion(idViaje: Long, request: IncidenciaRequest) {
+        val idLocal = -System.currentTimeMillis()
+        val ahora = LocalDateTime.now().toString()
+        viajeDao.incidenciaAlmacenar(
+            Incidencia(idLocal, idViaje, request.idConductor, request.tipoIncidencia,
+                request.descripcion, ahora.take(16).replace('T', ' '))
+        )
+        viajeDao.pendienteGuardar(
+            OperacionPendiente(
+                tipo = OperacionPendiente.INCIDENCIA, idViaje = idViaje, idUsuario = request.idConductor,
+                tipoIncidencia = request.tipoIncidencia, descripcion = request.descripcion,
+                idIncidenciaLocal = idLocal, creada = ahora
+            )
+        )
+    }
+
+    // Envía al backend lo que quedó pendiente, en orden. Se llama al sincronizar (al abrir
+    // las pantallas o con el botón ⟳). Si sigue sin señal, lanza IOException y no se pierde nada.
+    suspend fun enviarPendientes() {
+        for (op in viajeDao.pendienteListar()) {
+            try {
+                when (op.tipo) {
+                    OperacionPendiente.ESTADO ->
+                        cambiarEstado(op.idViaje, op.idEstado ?: continue, op.idUsuario, op.observacion)
+                    OperacionPendiente.INCIDENCIA -> {
+                        reportarIncidencia(op.idViaje,
+                            IncidenciaRequest(op.idUsuario, op.tipoIncidencia ?: "OTRO", op.descripcion ?: ""))
+                        op.idIncidenciaLocal?.let { viajeDao.incidenciaBorrar(it) }
+                    }
+                }
+                viajeDao.pendienteBorrar(op.id)
+            } catch (e: IOException) {
+                throw e                                  // sigue sin señal: se intenta la próxima vez
+            } catch (e: HttpException) {
+                if (e.code() == 401) throw e             // token vencido: se envía después de volver a entrar
+                // El backend la rechazó (ej. el admin reasignó el viaje): se descarta para no trabar la cola
+                println("FSR: operación pendiente rechazada (${e.code()}) -> ${op.tipo} viaje ${op.idViaje}")
+                op.idIncidenciaLocal?.let { viajeDao.incidenciaBorrar(it) }
+                viajeDao.pendienteBorrar(op.id)
+            }
+        }
+    }
+
+    fun contarPendientes(): Flow<Int> = viajeDao.pendienteContar()
 
     private suspend fun guardar(viaje: Viaje): Viaje {
         viajeDao.viajeAlmacenar(viaje)

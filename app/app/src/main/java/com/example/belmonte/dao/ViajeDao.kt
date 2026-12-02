@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.example.belmonte.model.HistorialEstado
 import com.example.belmonte.model.Incidencia
+import com.example.belmonte.model.OperacionPendiente
 import com.example.belmonte.model.Viaje
 import kotlinx.coroutines.flow.Flow
 
@@ -72,4 +73,21 @@ interface ViajeDao {
 
     @Query("SELECT * FROM incidencias WHERE idViaje = :idViaje")
     fun incidenciaListar(idViaje: Long): Flow<List<Incidencia>>
+
+    @Query("DELETE FROM incidencias WHERE idIncidencia = :id")
+    suspend fun incidenciaBorrar(id: Long)
+
+    // ---------- OPERACIONES SIN SEÑAL (CU-05 A1 / CU-08 A1) ----------
+    @Insert
+    suspend fun pendienteGuardar(operacion: OperacionPendiente)
+
+    // En el mismo orden en que se hicieron (ej: iniciar antes que finalizar)
+    @Query("SELECT * FROM operaciones_pendientes ORDER BY id")
+    suspend fun pendienteListar(): List<OperacionPendiente>
+
+    @Query("DELETE FROM operaciones_pendientes WHERE id = :id")
+    suspend fun pendienteBorrar(id: Long)
+
+    @Query("SELECT COUNT(*) FROM operaciones_pendientes")
+    fun pendienteContar(): Flow<Int>
 }

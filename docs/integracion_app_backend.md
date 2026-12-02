@@ -124,7 +124,14 @@ Se puede revertir con "Activar". El admin no puede desactivarse a sí mismo.
 Room pasó a la versión 2 (columna nueva `activo`) con `fallbackToDestructiveMigration(true)`:
 como Room es solo una copia del backend, si cambia la estructura se borra y se vuelve a llenar al sincronizar.
 
-## Limitación conocida: operaciones sin señal (CU-05 A1 y CU-08 A1)
-Sin conexión la app **muestra** todo lo guardado en Room (CU-04 A1), pero **no encola** cambios de estado ni
-incidencias para enviarlos después: avisa "Sin conexión al servidor central" y el conductor reintenta al volver
-la señal. Mejora futura: tabla `operaciones_pendientes` en Room + WorkManager que la envíe al recuperar conexión.
+## Sin señal (CU-04 A1, CU-05 A1 y CU-08 A1)
+- **Ver (CU-04 A1):** sin conexión se muestran los datos guardados en Room con el aviso "Modo sin conexión".
+- **Iniciar / finalizar (CU-05 A1) y reportar incidencia (CU-08 A1):** si Retrofit lanza `IOException`
+  (no hay red), `ViajeConductorViewModel` llama a `ViajeRepository.cambiarEstadoSinConexion()` o
+  `reportarIncidenciaSinConexion()`: el cambio se aplica **en Room** (la pantalla lo muestra al tiro) y se guarda
+  en la tabla **`operaciones_pendientes`** (`model/OperacionPendiente.kt`).
+- **Al volver la señal:** `SincronizarRepository.sincronizarTodo()` (al abrir las pantallas o con ⟳) llama
+  primero a `ViajeRepository.enviarPendientes()`, que manda las operaciones **en el mismo orden** en que se
+  hicieron. Si todavía no hay red, no se borra nada. Si el backend rechaza una (ej. el viaje fue reasignado),
+  se descarta para no trabar la cola.
+- Room pasó a la versión 3 por la tabla nueva.

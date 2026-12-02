@@ -14,6 +14,7 @@ import com.example.belmonte.model.CobroCupo
 import com.example.belmonte.model.Empresa
 import com.example.belmonte.model.HistorialEstado
 import com.example.belmonte.model.Incidencia
+import com.example.belmonte.model.OperacionPendiente
 import com.example.belmonte.model.Sesion
 import com.example.belmonte.model.TipoVehiculo
 import com.example.belmonte.model.Usuario
@@ -25,9 +26,10 @@ import com.example.belmonte.model.Viaje
         Usuario::class, Empresa::class, Sesion::class,
         TipoVehiculo::class, Vehiculo::class,
         Viaje::class, HistorialEstado::class, Incidencia::class,
-        Cobro::class, CobroCupo::class, AsignacionCupo::class
+        Cobro::class, CobroCupo::class, AsignacionCupo::class,
+        OperacionPendiente::class
     ],
-    version = 2,   // v2: columna "activo" en usuarios
+    version = 3,   // v2: columna "activo" en usuarios · v3: tabla operaciones_pendientes
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

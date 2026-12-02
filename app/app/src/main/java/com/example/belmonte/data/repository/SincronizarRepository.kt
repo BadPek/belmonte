@@ -17,6 +17,10 @@ class SincronizarRepository(db: AppDatabase) {
         val sesion = usuarioRepository.obtenerSesion() ?: return null
         val usuario = usuarioRepository.obtenerUsuario(sesion.idUsuario) ?: return null
 
+        // Primero lo que se hizo sin señal (CU-05 A1 / CU-08 A1), así el backend queda al día
+        // antes de bajar los datos. Si no hay conexión, lanza IOException y no se pierde nada.
+        viajeRepository.enviarPendientes()
+
         vehiculoRepository.sincronizar()           // ms-vehiculos
         usuarioRepository.sincronizar(usuario)     // ms-usuarios
         viajeRepository.sincronizar(usuario)       // ms-viajes

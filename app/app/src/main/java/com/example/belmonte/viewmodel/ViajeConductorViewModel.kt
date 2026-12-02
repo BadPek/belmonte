@@ -77,7 +77,14 @@ class ViajeConductorViewModel(application: Application) : AndroidViewModel(appli
                 mensajeError = ""
                 println("FSR: viaje ${v.idViaje} $desde -> ${_viaje.value?.estado}")
             } catch (e: Exception) {
-                mensajeError = ApiError.mensaje(e)
+                if (ApiError.esSinConexion(e)) {
+                    // CU-05 A1: sin señal -> se cambia en Room y se envía al volver la conexión
+                    val sesion = usuarioRepository.obtenerSesion() ?: return@launch
+                    _viaje.value = viajeRepository.cambiarEstadoSinConexion(v, idEstadoNuevo, sesion.idUsuario, observacion)
+                    mensajeError = SIN_SENAL
+                } else {
+                    mensajeError = ApiError.mensaje(e)
+                }
                 println("FSR: error cambiando estado -> ${e.message}")
             }
         }
@@ -99,7 +106,17 @@ class ViajeConductorViewModel(application: Application) : AndroidViewModel(appli
                 mensajeError = ""
                 alTerminar()
             } catch (e: Exception) {
-                mensajeError = ApiError.mensaje(e)
+                if (ApiError.esSinConexion(e)) {
+                    // CU-08 A1: sin señal -> se guarda en Room y se envía al volver la conexión
+                    val sesion = usuarioRepository.obtenerSesion() ?: return@launch
+                    viajeRepository.reportarIncidenciaSinConexion(
+                        v.idViaje, IncidenciaRequest(sesion.idUsuario, tipo, descripcion.trim())
+                    )
+                    alTerminar()
+                    mensajeError = SIN_SENAL
+                } else {
+                    mensajeError = ApiError.mensaje(e)
+                }
                 println("FSR: error incidencia -> ${e.message}")
             }
         }
@@ -111,5 +128,7 @@ class ViajeConductorViewModel(application: Application) : AndroidViewModel(appli
         // id_estado de la tabla estados_viaje
         private const val ID_EN_CURSO = 3
         private const val ID_FINALIZADO = 4
+        private const val SIN_SENAL =
+            "Sin señal: quedó guardado en el teléfono y se enviará al recuperar la conexión (botón ⟳)"
     }
 }
