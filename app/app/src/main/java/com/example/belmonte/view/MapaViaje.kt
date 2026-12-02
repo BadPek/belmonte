@@ -10,6 +10,12 @@ import androidx.compose.ui.unit.dp
 import com.example.belmonte.R
 import com.example.belmonte.model.Viaje
 import org.json.JSONArray
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.ln
+import kotlin.math.log2
+import kotlin.math.min
+import kotlin.math.tan
 import org.json.JSONObject
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expressions.dsl.const
@@ -42,7 +48,7 @@ fun MapaViaje(viaje: Viaje, modifier: Modifier = Modifier) {
                 latitude = (viaje.latitudOrigen + viaje.latitudDestino) / 2,
                 longitude = (viaje.longitudOrigen + viaje.longitudDestino) / 2
             ),
-            zoom = zoomSegunDistancia(viaje.distanciaKm)
+            zoom = zoomParaVerAmbos(viaje)
         )
     ) {
         val fuenteRuta = rememberGeoJsonSource(GeoJsonData.JsonString(ruta))
@@ -79,13 +85,21 @@ fun MapaViaje(viaje: Viaje, modifier: Modifier = Modifier) {
     )
 }
 
-// Mientras más largo el viaje, más lejos la cámara
-private fun zoomSegunDistancia(km: Double): Double = when {
-    km < 5 -> 12.5
-    km < 15 -> 11.0
-    km < 30 -> 9.8
-    km < 80 -> 8.3
-    else -> 7.5
+// Calcula el zoom para que origen y destino quepan en el recuadro del mapa (~340 x 220 dp).
+// En MapLibre, con zoom z el mundo mide 512 * 2^z dp de ancho.
+private fun zoomParaVerAmbos(v: Viaje): Double {
+    val anchoDp = 340.0
+    val altoDp = 220.0
+    val difLng = abs(v.longitudOrigen - v.longitudDestino).coerceAtLeast(0.0005)
+    // Mercator: la latitud se "estira" hacia los polos
+    val y1 = ln(tan(PI / 4 + Math.toRadians(v.latitudOrigen) / 2))
+    val y2 = ln(tan(PI / 4 + Math.toRadians(v.latitudDestino) / 2))
+    val difY = abs(y1 - y2).coerceAtLeast(0.00001)
+
+    val zoomAncho = log2(anchoDp * 360.0 / (512.0 * difLng))
+    val zoomAlto = log2(altoDp * 2 * PI / (512.0 * difY))
+    // -0.6 = margen para que los marcadores no queden pegados al borde
+    return (min(zoomAncho, zoomAlto) - 0.6).coerceIn(3.0, 15.0)
 }
 
 private fun puntoGeoJson(latitud: Double, longitud: Double): String {
