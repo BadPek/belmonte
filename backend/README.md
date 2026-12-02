@@ -147,6 +147,11 @@ Antes enciende MySQL en XAMPP. Para apagar un servicio, cierra su ventana.
 - El **API Gateway** (`config/SeguridadConfig.java`, Spring Security WebFlux + OAuth2 Resource Server) exige
   `Authorization: Bearer <token>` en todas las rutas `/api/**` menos el login y Swagger. Sin token o con token
   vencido/adulterado responde **401** y la petición no llega al microservicio.
+- **Roles:** el gateway convierte el claim `rol` en permiso de Spring Security. Solo `ROLE_ADMIN` asigna,
+  reasigna, devuelve a pendientes y crea/desactiva usuarios; solo `ROLE_CONDUCTOR` reporta incidencias;
+  `ROLE_SOLICITANTE` crea viajes. Rol sin permiso → **403**.
+- `PUT /api/v1/viajes/{id}/liberar` `{ "idAdmin": 1, "motivo": "..." }`: CU-10 A1, el viaje ASIGNADO vuelve a
+  PENDIENTE sin conductor (queda en el historial quién y por qué).
 - La clave se configura en `jwt.secreto` (ms-usuarios y gateway, deben ser iguales) o con la variable `JWT_SECRETO`.
 - Swagger unificado: ejecutar el login, copiar el token y pegarlo en el botón **Authorize**.
 - Probar desde la terminal:

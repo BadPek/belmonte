@@ -49,6 +49,8 @@ fun ViajeConductorScreen(
     val incidencias by vm.incidencias.collectAsState()
     val context = LocalContext.current
     var mostrarIncidencia by remember { mutableStateOf(false) }
+    // CU-05 / CU-07: confirmación antes de cambiar el estado ("iniciar" o "finalizar")
+    var confirmar by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(idViaje) { vm.cargar(idViaje) }
 
@@ -134,7 +136,7 @@ fun ViajeConductorScreen(
                         Text("Navegar al origen")
                     }
                     Button(
-                        onClick = { vm.iniciar() },
+                        onClick = { confirmar = "iniciar" },
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(12.dp)
                     ) {
@@ -155,7 +157,7 @@ fun ViajeConductorScreen(
                         Text("Navegar al destino")
                     }
                     Button(
-                        onClick = { vm.finalizar() },
+                        onClick = { confirmar = "finalizar" },
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = VerdeOk)
@@ -199,6 +201,30 @@ fun ViajeConductorScreen(
                 }
             }
         }
+    }
+
+    // ---------- Confirmación de iniciar (CU-05) / finalizar (CU-07) ----------
+    confirmar?.let { accion ->
+        val iniciar = accion == "iniciar"
+        AlertDialog(
+            onDismissRequest = { confirmar = null },
+            title = { Text(if (iniciar) "Iniciar viaje" else "Finalizar viaje") },
+            text = {
+                Text(
+                    if (iniciar) "¿Deseas iniciar este traslado? El pasajero verá que vas en camino."
+                    else "¿Confirmas que llegaste al destino? El viaje quedará cerrado y no se puede reabrir."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmar = null
+                    if (iniciar) vm.iniciar() else vm.finalizar()
+                }) { Text(if (iniciar) "Iniciar" else "Finalizar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmar = null }) { Text("Cancelar") }
+            }
+        )
     }
 
     // ---------- Ventana para reportar incidencia ----------
@@ -258,7 +284,7 @@ private val tiposIncidencia = listOf(
     "OTRO" to "Otro"
 )
 
-private fun textoIncidencia(codigo: String): String =
+fun textoIncidencia(codigo: String): String =
     tiposIncidencia.find { it.first == codigo }?.second ?: codigo
 
 // Abre Google Maps / Waze en esas coordenadas (Intent implícito)

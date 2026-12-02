@@ -3,6 +3,7 @@ package com.belmonte.ms_viajes.service;
 import com.belmonte.ms_viajes.client.VehiculoClient;
 import com.belmonte.ms_viajes.dto.CambioEstadoRequestDTO;
 import com.belmonte.ms_viajes.dto.IncidenciaRequestDTO;
+import com.belmonte.ms_viajes.dto.LiberarRequestDTO;
 import com.belmonte.ms_viajes.dto.ReasignarRequestDTO;
 import com.belmonte.ms_viajes.dto.TipoVehiculoDTO;
 import com.belmonte.ms_viajes.dto.ViajeRequestDTO;
@@ -158,5 +159,27 @@ class ViajeServiceImplTest {
         assertThrows(ReglaNegocioException.class, () ->
                 viajeService.reasignar(102L, new ReasignarRequestDTO(7L, 2L, 1L, "Panne mecánica")));
         verifyNoInteractions(reasignacionRepository);
+    }
+
+    // CU-10 A1: devolver a PENDIENTE deja el viaje sin conductor y queda en el historial
+    @Test
+    void liberar_viajeAsignado_vuelveAPendienteSinConductor() {
+        Viaje viaje = viajeEnEstado(EstadoViaje.ASIGNADO, 7L);
+        when(viajeRepository.findById(102L)).thenReturn(Optional.of(viaje));
+        when(viajeRepository.save(any(Viaje.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        viajeService.liberar(102L, new LiberarRequestDTO(1L, "Sin choferes disponibles"));
+
+        assertEquals(EstadoViaje.PENDIENTE, viaje.getIdEstado());
+        assertEquals(null, viaje.getIdConductor());
+        verify(historialRepository).save(any(HistorialEstado.class));
+    }
+
+    @Test
+    void liberar_viajeEnCurso_noSePuede() {
+        when(viajeRepository.findById(102L)).thenReturn(Optional.of(viajeEnEstado(EstadoViaje.EN_CURSO, 7L)));
+
+        assertThrows(ReglaNegocioException.class, () ->
+                viajeService.liberar(102L, new LiberarRequestDTO(1L, "motivo")));
     }
 }

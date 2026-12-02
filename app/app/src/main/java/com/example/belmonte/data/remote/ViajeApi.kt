@@ -5,6 +5,7 @@ import com.example.belmonte.data.model.CambioEstadoRequest
 import com.example.belmonte.data.model.HistorialDto
 import com.example.belmonte.data.model.IncidenciaDto
 import com.example.belmonte.data.model.IncidenciaRequest
+import com.example.belmonte.data.model.LiberarRequest
 import com.example.belmonte.data.model.ReasignarRequest
 import com.example.belmonte.data.model.ViajeDto
 import com.example.belmonte.data.model.ViajeRequest
@@ -39,6 +40,10 @@ interface ViajeApi {
     suspend fun asignar(@Path("id") id: Long, @Body request: AsignarRequest): ViajeDto
 
     // CU-10
+    // CU-10 A1: devolver a PENDIENTE (queda sin conductor)
+    @PUT("api/v1/viajes/{id}/liberar")
+    suspend fun liberar(@Path("id") id: Long, @Body request: LiberarRequest): ViajeDto
+
     @PUT("api/v1/viajes/{id}/reasignar")
     suspend fun reasignar(@Path("id") id: Long, @Body request: ReasignarRequest): ViajeDto
 

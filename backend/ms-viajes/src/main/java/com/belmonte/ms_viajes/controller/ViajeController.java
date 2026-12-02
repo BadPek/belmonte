@@ -56,6 +56,14 @@ public class ViajeController {
         return ResponseEntity.ok(viajeService.reasignar(id, request));
     }
 
+    // CU-10 A1: sin choferes de reemplazo, el admin devuelve el viaje a PENDIENTE (motivo obligatorio)
+    @PutMapping("/{id}/liberar")
+    public ResponseEntity<ViajeResponseDTO> liberarViaje(
+            @PathVariable Long id,
+            @Valid @RequestBody LiberarRequestDTO request) {
+        return ResponseEntity.ok(viajeService.liberar(id, request));
+    }
+
     @GetMapping("/{id}/reasignaciones")
     public ResponseEntity<List<ReasignacionResponseDTO>> reasignaciones(@PathVariable Long id) {
         return ResponseEntity.ok(viajeService.reasignaciones(id));

@@ -7,10 +7,12 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.belmonte.data.model.AsignarRequest
+import com.example.belmonte.data.model.LiberarRequest
 import com.example.belmonte.data.model.ReasignarRequest
 import com.example.belmonte.data.remote.ApiError
 import com.example.belmonte.database.AppDatabase
 import com.example.belmonte.model.EstadoViaje
+import com.example.belmonte.model.Incidencia
 import com.example.belmonte.model.Rol
 import com.example.belmonte.model.Usuario
 import com.example.belmonte.model.Vehiculo
@@ -37,6 +39,14 @@ class AsignarViewModel(application: Application) : AndroidViewModel(application)
 
     private val _vehiculos = MutableStateFlow<List<Vehiculo>>(emptyList())
     val vehiculos: StateFlow<List<Vehiculo>> = _vehiculos.asStateFlow()
+
+    // CU-08: incidencias que reportó el conductor (el admin las ve antes de reasignar)
+    private val _incidencias = MutableStateFlow<List<Incidencia>>(emptyList())
+    val incidencias: StateFlow<List<Incidencia>> = _incidencias.asStateFlow()
+
+    // Texto del aviso al terminar (asignado, reasignado o devuelto a pendientes)
+    var resultado by mutableStateOf("")
+        private set
 
     private val _asignado = MutableStateFlow(false)
     val asignado: StateFlow<Boolean> = _asignado.asStateFlow()
@@ -75,6 +85,13 @@ class AsignarViewModel(application: Application) : AndroidViewModel(application)
 
                 launch {
                     usuarioRepository.listarPorRol(Rol.CONDUCTOR).collect { _conductores.value = it }
+                }
+                // Incidencias del viaje: se piden al backend y se leen desde Room
+                launch {
+                    try { viajeRepository.sincronizarIncidencias(idViaje) } catch (e: Exception) { }
+                }
+                launch {
+                    viajeRepository.listarIncidencias(idViaje).collect { _incidencias.value = it }
                 }
                 // Solo vehículos del tipo pedido y con capacidad suficiente
                 vehiculoRepository.listarPorTipo(v.idTipoVehiculo).collect { lista ->
@@ -119,12 +136,33 @@ class AsignarViewModel(application: Application) : AndroidViewModel(application)
                     viajeRepository.asignar(v.idViaje, AsignarRequest(idC, idV, sesion.idUsuario, texto))
                 }
                 println("FSR: viaje ${v.idViaje} -> conductor $idC, vehículo $idV")
+                resultado = "Listo: el conductor ya lo ve en su app"
                 mensajeError = ""
                 _asignado.value = true
             } catch (e: Exception) {
                 // Ej. 400 "El viaje ya no está PENDIENTE" (CU-03 A1)
                 mensajeError = ApiError.mensaje(e)
                 println("FSR: error asignando -> ${e.message}")
+            } finally {
+                enviando = false
+            }
+        }
+    }
+
+    // CU-10 A1: no hay choferes de reemplazo -> el viaje vuelve a PENDIENTE (motivo obligatorio)
+    fun liberar() {
+        val v = _viaje.value ?: return
+        if (motivo.isBlank()) { mensajeError = "Escribe el motivo para devolverlo a pendientes"; return }
+        viewModelScope.launch {
+            enviando = true
+            try {
+                val sesion = usuarioRepository.obtenerSesion() ?: return@launch
+                viajeRepository.liberar(v.idViaje, LiberarRequest(sesion.idUsuario, motivo.trim()))
+                resultado = "El viaje volvió a pendientes"
+                mensajeError = ""
+                _asignado.value = true
+            } catch (e: Exception) {
+                mensajeError = ApiError.mensaje(e)
             } finally {
                 enviando = false
             }

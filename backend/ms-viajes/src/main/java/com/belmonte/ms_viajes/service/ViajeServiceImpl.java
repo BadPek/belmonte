@@ -170,6 +170,24 @@ public class ViajeServiceImpl implements ViajeService {
         return toResponseDTO(guardado);
     }
 
+    // ---------- DEVOLVER A PENDIENTE (CU-10 A1: no hay choferes de reemplazo) ----------
+    @Override
+    @Transactional
+    public ViajeResponseDTO liberar(Long id, LiberarRequestDTO r) {
+        Viaje viaje = obtener(id);
+        if (viaje.getIdEstado() != EstadoViaje.ASIGNADO) {
+            throw new ReglaNegocioException("Solo se pueden devolver a pendientes los viajes ASIGNADO");
+        }
+        viaje.setIdConductor(null);
+        viaje.setIdVehiculo(null);
+        viaje.setIdEstado(EstadoViaje.PENDIENTE);
+        Viaje guardado = viajeRepository.save(viaje);
+
+        // RN-12: queda registrado qué admin lo devolvió y por qué
+        registrarHistorial(id, EstadoViaje.PENDIENTE, r.getIdAdmin(), "Devuelto a pendientes: " + r.getMotivo());
+        return toResponseDTO(guardado);
+    }
+
     @Override
     public List<ReasignacionResponseDTO> reasignaciones(Long idViaje) {
         obtener(idViaje);

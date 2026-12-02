@@ -90,6 +90,12 @@ data class AsignarRequest(
 )
 
 // PUT /api/v1/viajes/{id}/reasignar  (CU-10)
+// CU-10 A1: PUT /api/v1/viajes/{id}/liberar (sin choferes -> vuelve a PENDIENTE)
+data class LiberarRequest(
+    val idAdmin: Long,
+    val motivo: String
+)
+
 data class ReasignarRequest(
     val idConductorNuevo: Long,
     val idVehiculo: Long,

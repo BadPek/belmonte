@@ -4,6 +4,7 @@ import com.example.belmonte.dao.ViajeDao
 import com.example.belmonte.data.model.AsignarRequest
 import com.example.belmonte.data.model.CambioEstadoRequest
 import com.example.belmonte.data.model.IncidenciaRequest
+import com.example.belmonte.data.model.LiberarRequest
 import com.example.belmonte.data.model.ReasignarRequest
 import com.example.belmonte.data.model.ViajeRequest
 import com.example.belmonte.data.model.aEntidad
@@ -66,6 +67,9 @@ class ViajeRepository(
         guardar(api.asignar(idViaje, request).aEntidad())
 
     // CU-10
+    suspend fun liberar(idViaje: Long, request: LiberarRequest): Viaje =
+        guardar(api.liberar(idViaje, request).aEntidad())
+
     suspend fun reasignar(idViaje: Long, request: ReasignarRequest): Viaje =
         guardar(api.reasignar(idViaje, request).aEntidad())
 

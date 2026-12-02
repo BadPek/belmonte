@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -32,13 +33,14 @@ fun AsignarScreen(
     val conductores by vm.conductores.collectAsState()
     val vehiculos by vm.vehiculos.collectAsState()
     val asignado by vm.asignado.collectAsState()
+    val incidencias by vm.incidencias.collectAsState()
     val context = LocalContext.current
 
     LaunchedEffect(idViaje) { vm.cargar(idViaje) }
 
     LaunchedEffect(asignado) {
         if (asignado) {
-            Toast.makeText(context, "Listo: el conductor ya lo ve en su app", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, vm.resultado, Toast.LENGTH_SHORT).show()
             navController.popBackStack()
         }
     }
@@ -76,6 +78,24 @@ fun AsignarScreen(
                     "Tipo pedido: ${nombreTipo(v.idTipoVehiculo)} · Pasajeros: ${v.cantidadPasajeros}",
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                // CU-08: incidencias reportadas por el conductor (alerta para el admin)
+                if (incidencias.isNotEmpty()) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("⚠ Incidencias reportadas (${incidencias.size})",
+                                fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            incidencias.forEach { inc ->
+                                Text("• ${textoIncidencia(inc.tipoIncidencia)}: ${inc.descripcion}", fontSize = 14.sp)
+                                Text(inc.fechaRegistro.take(16).replace("T", " "), fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
 
                 Seccion("Conductor") {
                     conductores.forEach { c ->
@@ -126,6 +146,18 @@ fun AsignarScreen(
                         if (v.estado == EstadoViaje.ASIGNADO) "Confirmar reasignación" else "Confirmar asignación",
                         fontSize = 16.sp
                     )
+                }
+
+                // CU-10 A1: si no hay choferes de reemplazo, el viaje vuelve a la cola (usa el mismo motivo)
+                if (v.estado == EstadoViaje.ASIGNADO) {
+                    OutlinedButton(
+                        onClick = { vm.liberar() },
+                        enabled = !vm.enviando,
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Sin choferes: devolver a pendientes")
+                    }
                 }
             }
         }

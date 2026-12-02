@@ -58,7 +58,7 @@ fun ConductorScreen(
 
             item { Text("Mis viajes", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
             if (porRealizar.isEmpty()) {
-                item { Text("No tienes viajes asignados", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item { Text("No tienes servicios asignados para hoy", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             items(porRealizar) { viaje ->
                 TarjetaViaje(viaje) { navController.navigate("${Routes.viajeConductor}/${viaje.idViaje}") }

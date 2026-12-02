@@ -34,6 +34,8 @@ Pantalla (Compose)  →  ViewModel  →  Repository  →  Api (Retrofit)  →  A
 | CU-08 Incidencia | `ViajeConductorViewModel.reportarIncidencia()` | `ViajeRepository.reportarIncidencia()` | `POST /api/v1/viajes/{id}/incidencias` |
 | CU-09 Seguimiento | `DetalleViajeViewModel.cargar()` | `sincronizarViaje()` + `sincronizarHistorial()` | `GET /api/v1/viajes/{id}` y `/historial` |
 | CU-10 Reasignar | `AsignarViewModel.asignar()` (si está ASIGNADO) | `ViajeRepository.reasignar()` | `PUT /api/v1/viajes/{id}/reasignar` |
+| CU-10 A1 Sin choferes | `AsignarViewModel.liberar()` (botón "devolver a pendientes") | `ViajeRepository.liberar()` | `PUT /api/v1/viajes/{id}/liberar` |
+| CU-08 (admin ve incidencias) | `AsignarViewModel` (tarjeta roja ⚠ en Asignar/Reasignar) | `sincronizarIncidencias()` | `GET /api/v1/viajes/{id}/incidencias` |
 
 ## Seguridad: Spring Security + JWT (CU-01)
 ```
@@ -47,6 +49,17 @@ Pantalla (Compose)  →  ViewModel  →  Repository  →  Api (Retrofit)  →  A
       inválido -> 401 y la petición NUNCA llega al microservicio
 6. Cerrar sesión borra el token (UsuarioRepository.cerrarSesion)
 ```
+- **Roles (autorización):** el gateway lee el claim `rol` del token y limita cada endpoint:
+  | Acción | Rol permitido |
+  |---|---|
+  | Crear / desactivar usuarios | `ROLE_ADMIN` |
+  | Solicitar viaje (CU-02) | `ROLE_SOLICITANTE`, `ROLE_ADMIN_EMPRESA`, `ROLE_ADMIN` |
+  | Asignar / reasignar / devolver a pendientes (CU-03, CU-10) | `ROLE_ADMIN` |
+  | Reportar incidencia (CU-08) | `ROLE_CONDUCTOR` |
+  | Repartir cupos | `ROLE_ADMIN_EMPRESA`, `ROLE_ADMIN` |
+  | Modificar vehículos y cobros | `ROLE_ADMIN` |
+  | Consultas (GET) | cualquier rol con token |
+  Sin token → **401**. Con token pero sin el rol → **403** ("Tu usuario no tiene permiso para esta acción").
 - El token trae: `sub` = idUsuario, `email`, `rol`, fecha de emisión y de vencimiento (8 horas = una jornada).
 - ms-usuarios y el gateway comparten la clave secreta (`jwt.secreto`, o variable de entorno `JWT_SECRETO`).
 - ¿Por qué se valida en el gateway? Es la única puerta de entrada: se valida una vez y en un solo lugar,
@@ -110,3 +123,8 @@ Se puede revertir con "Activar". El admin no puede desactivarse a sí mismo.
 
 Room pasó a la versión 2 (columna nueva `activo`) con `fallbackToDestructiveMigration(true)`:
 como Room es solo una copia del backend, si cambia la estructura se borra y se vuelve a llenar al sincronizar.
+
+## Limitación conocida: operaciones sin señal (CU-05 A1 y CU-08 A1)
+Sin conexión la app **muestra** todo lo guardado en Room (CU-04 A1), pero **no encola** cambios de estado ni
+incidencias para enviarlos después: avisa "Sin conexión al servidor central" y el conductor reintenta al volver
+la señal. Mejora futura: tabla `operaciones_pendientes` en Room + WorkManager que la envíe al recuperar conexión.

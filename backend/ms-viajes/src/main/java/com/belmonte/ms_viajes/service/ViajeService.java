@@ -10,6 +10,7 @@ public interface ViajeService {
     List<ViajeResponseDTO> listar(Long idSolicitante, Long idConductor, Long idEmpresa, Integer idEstado);
     ViajeResponseDTO asignar(Long id, AsignarRequestDTO request);
     ViajeResponseDTO reasignar(Long id, ReasignarRequestDTO request);
+    ViajeResponseDTO liberar(Long id, LiberarRequestDTO request);
     List<ReasignacionResponseDTO> reasignaciones(Long idViaje);
     ViajeResponseDTO cambiarEstado(Long id, CambioEstadoRequestDTO request);
     List<HistorialResponseDTO> historial(Long idViaje);

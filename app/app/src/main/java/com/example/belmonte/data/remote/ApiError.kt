@@ -13,6 +13,8 @@ object ApiError {
         is HttpException -> leerCuerpo(e) ?: when (e.code()) {
             // 401 sin mensaje = el API Gateway rechazó el token JWT (vencido o no enviado)
             401 -> "Tu sesión expiró: cierra sesión y vuelve a entrar"
+            // 403 = token válido, pero el rol no tiene permiso (Spring Security en el gateway)
+            403 -> "Tu usuario no tiene permiso para esta acción"
             else -> "Error del servidor (${e.code()})"
         }
         // No hubo respuesta: backend apagado, sin internet, IP mala
