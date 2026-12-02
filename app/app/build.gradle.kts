@@ -66,4 +66,8 @@ dependencies {
     // Retrofit: cliente HTTP para consumir la API REST del backend (Gson convierte JSON <-> data class)
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
+
+    // MapLibre: mapa dentro de la app (mismo que AppOpenMap del profe)
+    implementation(libs.maplibre.compose)
+    runtimeOnly(libs.maplibre.runtime)
 }

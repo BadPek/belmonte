@@ -1,5 +1,7 @@
 package com.example.belmonte.view
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
@@ -84,6 +86,15 @@ fun DetalleViajeScreen(
                     EtiquetaEstado(v.estado)
                 }
                 FilaIcono(Icons.Filled.Schedule, "${v.fechaServicio} · ${v.horaServicio}")
+
+                // Mapa con origen (verde), destino (rojo) y la ruta
+                MapaViaje(
+                    viaje = v,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                )
 
                 Seccion("Ruta") {
                     FilaIcono(Icons.Filled.TripOrigin, v.direccionOrigen)

@@ -64,3 +64,10 @@ el acceso (permiso implícito por tener `INTERNET`). `compileSdk` sigue en 37.
 - `MainActivity.kt`: al abrir la app se pide el permiso (`rememberLauncherForActivityResult` + `RequestPermission`).
 - `notificaciones/Notificaciones.kt`: crea el canal "Viajes" y muestra la notificación.
 - Conductor: aviso "Nuevo viaje asignado" al sincronizar. Solicitante: aviso cuando su viaje cambia de estado.
+
+## Mapa (MapLibre, igual que AppOpenMap del profe)
+- `libs.versions.toml`: `maplibreCompose = "0.20.0"` + bibliotecas `maplibre-compose` y `maplibre-runtime`
+  (Kotlin subió a 2.4.21, la misma versión del proyecto del profe).
+- `view/MapaViaje.kt`: mapa con marcador verde (origen), rojo (destino) y línea de la ruta, usando las
+  coordenadas que vienen del backend. Se muestra en el detalle del viaje (solicitante) y en el viaje del conductor.
+- Los mapas base salen de `tiles.openfreemap.org` (HTTPS, por eso no va en network_security_config).
