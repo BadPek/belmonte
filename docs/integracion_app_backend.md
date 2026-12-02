@@ -19,6 +19,7 @@ Pantalla (Compose)  →  ViewModel  →  Repository  →  Api (Retrofit)  →  A
 | 7. Interfaces con `@GET/@POST/@PUT` | `java/.../data/remote/UsuarioApi.kt`, `ViajeApi.kt`, `VehiculoApi.kt`, `CobroApi.kt` |
 | 8. Repositories | `java/.../data/repository/` (cada uno recibe su Api de `RetrofitClient`) |
 | Errores | `java/.../data/remote/ApiError.kt` (lee el JSON de `GlobalExceptionHandler`) |
+| Token JWT | `java/.../data/remote/SesionToken.kt` (lo guarda) + interceptor en `RetrofitClient.kt` (lo manda) |
 
 ## Caso de uso → código de la app
 | CU | ViewModel | Repository → Api | Endpoint |
@@ -33,6 +34,26 @@ Pantalla (Compose)  →  ViewModel  →  Repository  →  Api (Retrofit)  →  A
 | CU-08 Incidencia | `ViajeConductorViewModel.reportarIncidencia()` | `ViajeRepository.reportarIncidencia()` | `POST /api/v1/viajes/{id}/incidencias` |
 | CU-09 Seguimiento | `DetalleViajeViewModel.cargar()` | `sincronizarViaje()` + `sincronizarHistorial()` | `GET /api/v1/viajes/{id}` y `/historial` |
 | CU-10 Reasignar | `AsignarViewModel.asignar()` (si está ASIGNADO) | `ViajeRepository.reasignar()` | `PUT /api/v1/viajes/{id}/reasignar` |
+
+## Seguridad: Spring Security + JWT (CU-01)
+```
+1. App  --POST /api/v1/usuarios/login {email, contrasena}-->  Gateway (ruta pública)  -->  ms-usuarios
+2. ms-usuarios compara la clave con BCrypt y, si está bien, FIRMA un token JWT (JwtService, HMAC-SHA256)
+   respuesta: { "token": "eyJ...", "tipo": "Bearer", "expiraEnHoras": 8, "usuario": {...} }
+3. La app guarda el token (SesionToken, SharedPreferences)
+4. En cada petición, el interceptor de OkHttp (RetrofitClient) agrega:  Authorization: Bearer eyJ...
+5. El API Gateway (Spring Security, SeguridadConfig) verifica la firma y el vencimiento:
+      válido   -> deja pasar la petición al microservicio
+      inválido -> 401 y la petición NUNCA llega al microservicio
+6. Cerrar sesión borra el token (UsuarioRepository.cerrarSesion)
+```
+- El token trae: `sub` = idUsuario, `email`, `rol`, fecha de emisión y de vencimiento (8 horas = una jornada).
+- ms-usuarios y el gateway comparten la clave secreta (`jwt.secreto`, o variable de entorno `JWT_SECRETO`).
+- ¿Por qué se valida en el gateway? Es la única puerta de entrada: se valida una vez y en un solo lugar,
+  en vez de repetir la seguridad en los 4 microservicios.
+- Archivos backend: `ms-usuarios/.../service/JwtService.java`, `dto/LoginResponseDTO.java`,
+  `apigateway/.../config/SeguridadConfig.java`. Test: `JwtServiceTest` (token válido / otra clave falla).
+- Swagger (8080): primero ejecutar el login, copiar el `token`, botón **Authorize** y pegarlo.
 
 ## BD local (Room) + backend
 - **Leer:** las pantallas leen Room con `Flow`. Al abrir cada pantalla de inicio (y con el botón ⟳),

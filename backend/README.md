@@ -139,3 +139,19 @@ Antes enciende MySQL en XAMPP. Para apagar un servicio, cierra su ventana.
   (ícono de la llave en la app). Responde 400 si la actual no coincide o si la nueva tiene menos de 8 caracteres.
 - `PUT /api/v1/usuarios/{id}/activo?activo=false`: **borrado lógico**. No elimina la fila (tiene viajes, historial y
   cobros asociados), solo deja `activo = false`; el login rechaza a los inactivos. `?activo=true` lo reactiva.
+
+## Seguridad: Spring Security + JWT (CU-01)
+- `POST /api/v1/usuarios/login` (público) valida con BCrypt y devuelve
+  `{ "token": "eyJ...", "tipo": "Bearer", "expiraEnHoras": 8, "usuario": { ... } }`.
+  El token lo firma `ms-usuarios` (`JwtService`, HMAC-SHA256) con `sub` = idUsuario, `email`, `rol` y vencimiento.
+- El **API Gateway** (`config/SeguridadConfig.java`, Spring Security WebFlux + OAuth2 Resource Server) exige
+  `Authorization: Bearer <token>` en todas las rutas `/api/**` menos el login y Swagger. Sin token o con token
+  vencido/adulterado responde **401** y la petición no llega al microservicio.
+- La clave se configura en `jwt.secreto` (ms-usuarios y gateway, deben ser iguales) o con la variable `JWT_SECRETO`.
+- Swagger unificado: ejecutar el login, copiar el token y pegarlo en el botón **Authorize**.
+- Probar desde la terminal:
+  ```
+  curl -X POST http://localhost:8080/api/v1/usuarios/login -H "Content-Type: application/json" -d "{\"email\":\"valeria.admin@belmonte.test\",\"contrasena\":\"Password123*\"}"
+  curl http://localhost:8080/api/v1/viajes                                   (sin token -> 401)
+  curl http://localhost:8080/api/v1/viajes -H "Authorization: Bearer <token>"   (-> 200)
+  ```

@@ -6,6 +6,7 @@ import com.example.belmonte.data.model.LoginRequest
 import com.example.belmonte.data.model.UsuarioRequest
 import com.example.belmonte.data.model.aEntidad
 import com.example.belmonte.data.remote.RetrofitClient
+import com.example.belmonte.data.remote.SesionToken
 import com.example.belmonte.data.remote.UsuarioApi
 import com.example.belmonte.model.Empresa
 import com.example.belmonte.model.Rol
@@ -24,8 +25,13 @@ class UsuarioRepository(
     // ---------- API ----------
 
     // CU-01: valida email y contraseña en el backend (BCrypt). Lanza HttpException 401 si falla.
-    suspend fun login(email: String, password: String): Usuario =
-        api.login(LoginRequest(email, password)).aEntidad()
+    // Guarda el token JWT: desde aquí todas las peticiones lo llevan (ver RetrofitClient).
+    suspend fun login(email: String, password: String): Usuario {
+        val respuesta = api.login(LoginRequest(email, password))
+        val usuario = respuesta.usuario ?: throw IllegalStateException("El backend no devolvió el usuario")
+        SesionToken.token = respuesta.token
+        return usuario.aEntidad()
+    }
 
     // Baja los usuarios que este usuario necesita ver y los guarda en Room
     suspend fun sincronizar(usuario: Usuario) {
@@ -108,8 +114,11 @@ class UsuarioRepository(
     suspend fun obtenerSesion(): Sesion? =
         usuarioDao.sesionObtener()
 
-    suspend fun cerrarSesion() =
+    // Cerrar sesión: borra la sesión de Room y el token (ya no se puede llamar al backend)
+    suspend fun cerrarSesion() {
+        SesionToken.borrar()
         usuarioDao.sesionCerrar()
+    }
 
     companion object {
         private const val ROL_CONDUCTOR = 4    // id_rol de ROLE_CONDUCTOR en la tabla roles

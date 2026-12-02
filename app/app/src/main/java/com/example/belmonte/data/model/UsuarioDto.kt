@@ -15,6 +15,15 @@ data class LoginRequest(
     val contrasena: String
 )
 
+// Lo que devuelve POST /api/v1/usuarios/login (LoginResponseDTO.java):
+// el token JWT + el usuario
+data class LoginResponse(
+    val token: String?,
+    val tipo: String?,             // "Bearer"
+    val expiraEnHoras: Long?,
+    val usuario: UsuarioDto?
+)
+
 // Lo que devuelve ms-usuarios (UsuarioResponseDTO.java)
 data class UsuarioDto(
     val idUsuario: Long?,

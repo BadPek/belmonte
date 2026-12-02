@@ -2,8 +2,10 @@ package com.belmonte.ms_usuarios.controller;
 
 import com.belmonte.ms_usuarios.dto.CambioContrasenaDTO;
 import com.belmonte.ms_usuarios.dto.LoginRequestDTO;
+import com.belmonte.ms_usuarios.dto.LoginResponseDTO;
 import com.belmonte.ms_usuarios.dto.UsuarioRequestDTO;
 import com.belmonte.ms_usuarios.dto.UsuarioResponseDTO;
+import com.belmonte.ms_usuarios.service.JwtService;
 import com.belmonte.ms_usuarios.service.UsuarioService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -18,14 +20,19 @@ public class UsuarioController {
 
     private final UsuarioService usuarioService;
 
-    public UsuarioController(UsuarioService usuarioService) {
+    private final JwtService jwtService;
+
+    public UsuarioController(UsuarioService usuarioService, JwtService jwtService) {
         this.usuarioService = usuarioService;
+        this.jwtService = jwtService;
     }
 
-    // Login de la app: devuelve el usuario con su rol, o 401
+    // CU-01 Login: valida con BCrypt y devuelve el token JWT + el usuario con su rol, o 401
     @PostMapping("/login")
-    public ResponseEntity<UsuarioResponseDTO> login(@Valid @RequestBody LoginRequestDTO request) {
-        return ResponseEntity.ok(usuarioService.login(request));
+    public ResponseEntity<LoginResponseDTO> login(@Valid @RequestBody LoginRequestDTO request) {
+        UsuarioResponseDTO usuario = usuarioService.login(request);
+        String token = jwtService.generar(usuario);
+        return ResponseEntity.ok(new LoginResponseDTO(token, "Bearer", jwtService.getHoras(), usuario));
     }
 
     @PostMapping

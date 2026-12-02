@@ -82,3 +82,8 @@ springdoc:
         url: /docs/vehiculos
       - name: ms-cobros
         url: /docs/cobros
+
+# JWT: la MISMA clave que usa ms-usuarios para firmar el token (minimo 32 caracteres).
+# En produccion se pasa con la variable de entorno JWT_SECRETO.
+jwt:
+  secreto: ${JWT_SECRETO:belmonte-clave-secreta-jwt-desarrollo-2026-duoc-dsy1105}

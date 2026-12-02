@@ -10,7 +10,11 @@ object ApiError {
 
     fun mensaje(e: Exception): String = when (e) {
         // El backend respondió, pero con error (400, 401, 404, 409, 503...)
-        is HttpException -> leerCuerpo(e) ?: "Error del servidor (${e.code()})"
+        is HttpException -> leerCuerpo(e) ?: when (e.code()) {
+            // 401 sin mensaje = el API Gateway rechazó el token JWT (vencido o no enviado)
+            401 -> "Tu sesión expiró: cierra sesión y vuelve a entrar"
+            else -> "Error del servidor (${e.code()})"
+        }
         // No hubo respuesta: backend apagado, sin internet, IP mala
         is IOException -> "Sin conexión al servidor central"
         else -> "Error inesperado: ${e.message}"
