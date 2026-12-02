@@ -81,11 +81,11 @@ fun MapaViaje(viaje: Viaje, modifier: Modifier = Modifier) {
 
 // Mientras más largo el viaje, más lejos la cámara
 private fun zoomSegunDistancia(km: Double): Double = when {
-    km < 5 -> 13.0
-    km < 15 -> 11.5
-    km < 30 -> 10.5
-    km < 80 -> 9.0
-    else -> 8.0
+    km < 5 -> 12.5
+    km < 15 -> 11.0
+    km < 30 -> 9.8
+    km < 80 -> 8.3
+    else -> 7.5
 }
 
 private fun puntoGeoJson(latitud: Double, longitud: Double): String {
