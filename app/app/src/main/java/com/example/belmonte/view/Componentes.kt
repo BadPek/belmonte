@@ -35,7 +35,7 @@ import com.example.belmonte.model.EstadoViaje
 import com.example.belmonte.model.Viaje
 import com.example.belmonte.ui.theme.*
 
-// Logo Belmonte (res/drawable-nodpi/logo_belmonte.png): la "B" con líneas de velocidad
+// Logo Belmonte (res/drawable-nodpi/logo_belmonte.png): ícono "B" con líneas de velocidad
 @Composable
 fun LogoB(tamano: Dp) {
     Image(
@@ -43,7 +43,7 @@ fun LogoB(tamano: Dp) {
         contentDescription = "Logo Belmonte",
         modifier = Modifier
             .size(tamano)
-            .clip(RoundedCornerShape(tamano * 0.22f))
+            .clip(RoundedCornerShape(tamano * 0.21f))
     )
 }
 
