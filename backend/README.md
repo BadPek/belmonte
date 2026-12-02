@@ -123,3 +123,9 @@ Abre **http://localhost:8080/swagger-ui.html** y usa el selector de arriba a la 
 ("Select a definition") para elegir ms-usuarios, ms-viajes, ms-vehiculos o ms-cobros.
 Se configura en `apigateway/src/main/resources/application.yaml` (rutas `/docs/...` + `springdoc.swagger-ui.urls`).
 Cada microservicio también tiene su propio Swagger en `http://localhost:808X/swagger-ui.html`.
+
+## Levantar todo con doble clic (Windows)
+
+En la raíz del repo está **`levantar_backend.bat`**: abre una ventana por servicio, en orden
+(vehículos → usuarios → viajes → cobros → gateway) con `java -jar`. Si falta un `.jar`, lo compila.
+Antes enciende MySQL en XAMPP. Para apagar un servicio, cierra su ventana.
