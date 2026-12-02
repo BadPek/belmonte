@@ -24,9 +24,10 @@ android {
 
     buildTypes {
         release {
+            // Sin optimización R8: con "packageScope" parcial, R8 rompía clases de Kotlin
+            // (IllegalAccessError al abrir el APK release). El APK queda un poco más grande, pero estable.
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                enable = false
             }
         }
     }
