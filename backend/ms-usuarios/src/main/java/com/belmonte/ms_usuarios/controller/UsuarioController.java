@@ -61,6 +61,14 @@ public class UsuarioController {
         return ResponseEntity.ok(usuarioService.cambiarContrasena(id, request));
     }
 
+    // Activar / desactivar usuario (borrado lógico): PUT /api/v1/usuarios/{id}/activo?activo=false
+    @PutMapping("/{id}/activo")
+    public ResponseEntity<UsuarioResponseDTO> cambiarActivo(
+            @PathVariable Long id,
+            @RequestParam boolean activo) {
+        return ResponseEntity.ok(usuarioService.cambiarActivo(id, activo));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarUsuario(@PathVariable Long id) {
         usuarioService.eliminar(id);

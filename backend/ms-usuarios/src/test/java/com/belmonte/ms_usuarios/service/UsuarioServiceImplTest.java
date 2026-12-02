@@ -19,6 +19,8 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 // Pruebas unitarias con Mockito: el repository es FALSO (@Mock), así se prueba solo la lógica
@@ -86,5 +88,18 @@ class UsuarioServiceImplTest {
 
         assertThrows(CredencialesInvalidasException.class, () ->
                 usuarioService.login(new LoginRequestDTO("daniela.munoz@andessur.test", "Password123*")));
+    }
+
+    // Borrado lógico: desactivar no borra la fila, solo deja activo = false
+    @Test
+    void cambiarActivo_desactivaSinBorrarElUsuario() {
+        Usuario usuario = daniela(true);
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.of(usuario));
+        when(usuarioRepository.save(usuario)).thenReturn(usuario);
+
+        UsuarioResponseDTO resultado = usuarioService.cambiarActivo(3L, false);
+
+        assertEquals(false, resultado.getActivo());
+        verify(usuarioRepository, never()).deleteById(3L);
     }
 }

@@ -137,3 +137,5 @@ Antes enciende MySQL en XAMPP. Para apagar un servicio, cierra su ventana.
   (clase de licencia obligatoria), para que se le puedan asignar viajes.
 - `PUT /api/v1/usuarios/{id}/contrasena` con `{ "actual": "...", "nueva": "..." }`: cada usuario cambia su clave
   (ícono de la llave en la app). Responde 400 si la actual no coincide o si la nueva tiene menos de 8 caracteres.
+- `PUT /api/v1/usuarios/{id}/activo?activo=false`: **borrado lógico**. No elimina la fila (tiene viajes, historial y
+  cobros asociados), solo deja `activo = false`; el login rechaza a los inactivos. `?activo=true` lo reactiva.

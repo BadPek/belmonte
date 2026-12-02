@@ -14,6 +14,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -22,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.belmonte.model.Rol
+import com.example.belmonte.model.Usuario
 import com.example.belmonte.navigation.Routes
 import com.example.belmonte.viewmodel.UsuariosViewModel
 
@@ -47,6 +52,35 @@ fun UsuariosScreen(
 
     val filtrados = if (vm.filtroRol == null) usuarios else usuarios.filter { it.rol == vm.filtroRol }
     val filtros = listOf(null, Rol.ADMIN, Rol.ADMIN_EMPRESA, Rol.SOLICITANTE, Rol.CONDUCTOR)
+
+    // Usuario al que se le va a cambiar el estado (abre el diálogo de confirmación)
+    var aConfirmar by remember { mutableStateOf<Usuario?>(null) }
+
+    aConfirmar?.let { usuario ->
+        val desactivar = usuario.activo
+        AlertDialog(
+            onDismissRequest = { aConfirmar = null },
+            title = { Text(if (desactivar) "Desactivar usuario" else "Activar usuario") },
+            text = {
+                Text(
+                    if (desactivar)
+                        "${usuario.nombres} ${usuario.apellidos} ya no podrá iniciar sesión. " +
+                        "Sus viajes e historial se conservan. Puedes volver a activarlo cuando quieras."
+                    else
+                        "${usuario.nombres} ${usuario.apellidos} podrá volver a iniciar sesión."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.cambiarActivo(usuario, !desactivar)
+                    aConfirmar = null
+                }) { Text(if (desactivar) "Desactivar" else "Activar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { aConfirmar = null }) { Text("Cancelar") }
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -102,7 +136,8 @@ fun UsuariosScreen(
             items(filtrados, key = { it.idUsuario }) { usuario ->
                 val empresa = empresas.firstOrNull { it.idEmpresa == usuario.idEmpresa }
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    // Los inactivos se ven "apagados"
+                    modifier = Modifier.fillMaxWidth().alpha(if (usuario.activo) 1f else 0.5f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -119,10 +154,30 @@ fun UsuariosScreen(
                             "RUT ${usuario.rut} · ${usuario.telefono}",
                             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text(
-                            empresa?.razonSocial ?: "Belmonte SpA",
-                            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                empresa?.razonSocial ?: "Belmonte SpA",
+                                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (!usuario.activo) {
+                                Text("Inactivo", fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                        // El admin no puede desactivarse a sí mismo
+                        if (usuario.idUsuario != vm.idPropio) {
+                            TextButton(
+                                onClick = { aConfirmar = usuario },
+                                modifier = Modifier.align(Alignment.End)
+                            ) {
+                                Text(
+                                    if (usuario.activo) "Desactivar" else "Activar",
+                                    color = if (usuario.activo) MaterialTheme.colorScheme.error
+                                            else MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
                     }
                 }
             }

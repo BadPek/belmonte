@@ -31,10 +31,11 @@ interface UsuarioDao {
     @Query("SELECT * FROM usuarios ORDER BY rol, apellidos, nombres")
     fun usuarioListarTodos(): Flow<List<Usuario>>
 
-    @Query("SELECT * FROM usuarios WHERE rol = :rol")
+    // Solo activos: un conductor desactivado no aparece para asignarle viajes
+    @Query("SELECT * FROM usuarios WHERE rol = :rol AND activo = 1")
     fun usuarioListarPorRol(rol: String): Flow<List<Usuario>>
 
-    @Query("SELECT * FROM usuarios WHERE idEmpresa = :idEmpresa")
+    @Query("SELECT * FROM usuarios WHERE idEmpresa = :idEmpresa AND activo = 1")
     fun usuarioListarPorEmpresa(idEmpresa: Long): Flow<List<Usuario>>
 
     // ---------- EMPRESAS ----------

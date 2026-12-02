@@ -37,6 +37,10 @@ interface UsuarioApi {
     @PUT("api/v1/usuarios/{id}/contrasena")
     suspend fun cambiarContrasena(@Path("id") id: Long, @Body request: CambioContrasenaRequest): UsuarioDto
 
+    // Activar / desactivar (borrado lógico): PUT /api/v1/usuarios/{id}/activo?activo=false
+    @PUT("api/v1/usuarios/{id}/activo")
+    suspend fun cambiarActivo(@Path("id") id: Long, @Query("activo") activo: Boolean): UsuarioDto
+
     @GET("api/v1/empresas")
     suspend fun listarEmpresas(): List<EmpresaDto>
 }

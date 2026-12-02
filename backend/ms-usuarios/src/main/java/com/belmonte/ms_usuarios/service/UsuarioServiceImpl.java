@@ -96,6 +96,15 @@ public class UsuarioServiceImpl implements UsuarioService {
         return toResponseDTO(usuarioRepository.save(usuario));
     }
 
+    // "Borrado lógico": no se elimina la fila (tiene viajes, historial y cobros asociados),
+    // solo se marca activo = false. El login ya rechaza a los usuarios inactivos.
+    @Override
+    public UsuarioResponseDTO cambiarActivo(Long id, boolean activo) {
+        Usuario usuario = obtener(id);
+        usuario.setActivo(activo);
+        return toResponseDTO(usuarioRepository.save(usuario));
+    }
+
     @Override
     public void eliminar(Long id) {
         if (!usuarioRepository.existsById(id)) {

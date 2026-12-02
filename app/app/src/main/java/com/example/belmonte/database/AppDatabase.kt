@@ -27,7 +27,7 @@ import com.example.belmonte.model.Viaje
         Viaje::class, HistorialEstado::class, Incidencia::class,
         Cobro::class, CobroCupo::class, AsignacionCupo::class
     ],
-    version = 1,
+    version = 2,   // v2: columna "activo" en usuarios
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -48,7 +48,11 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "db_belmonte"
-                ).build()
+                )
+                    // Room es solo una copia local del backend: si cambia la estructura
+                    // se borra y se vuelve a llenar al sincronizar (hay que iniciar sesión de nuevo)
+                    .fallbackToDestructiveMigration(true)
+                    .build()
                 INSTANCE = instance
                 instance
             }

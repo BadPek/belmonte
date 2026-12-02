@@ -15,4 +15,5 @@ public interface UsuarioService {
     List<UsuarioResponseDTO> listar(Integer idRol, Long idEmpresa);
     UsuarioResponseDTO login(LoginRequestDTO request);
     UsuarioResponseDTO cambiarContrasena(Long id, CambioContrasenaDTO request);
+    UsuarioResponseDTO cambiarActivo(Long id, boolean activo);
 }

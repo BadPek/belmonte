@@ -72,9 +72,20 @@ el acceso (permiso implícito por tener `INTERNET`). `compileSdk` sigue en 37.
   coordenadas que vienen del backend. Se muestra en el detalle del viaje (solicitante) y en el viaje del conductor.
 - Los mapas base salen de `tiles.openfreemap.org` (HTTPS, por eso no va en network_security_config).
 
-## Usuarios: listar, crear y cambiar contraseña
+## Usuarios: listar, crear, desactivar y cambiar contraseña
 | Qué | Pantalla / ViewModel | Endpoint |
 |---|---|---|
 | Admin ve todos los usuarios (filtro por rol) | `UsuariosScreen` / `UsuariosViewModel` (botón "Usuarios" en AdminScreen) | `GET /api/v1/usuarios` → se guarda en Room |
 | Admin crea usuario | `NuevoUsuarioScreen` / `NuevoUsuarioViewModel` (botón "Nuevo usuario" en AdminScreen) | `POST /api/v1/usuarios` |
+| Admin desactiva / activa (borrado lógico) | Botón "Desactivar" en cada tarjeta de `UsuariosScreen` / `UsuariosViewModel.cambiarActivo` | `PUT /api/v1/usuarios/{id}/activo?activo=false` |
 | Cambiar contraseña | Ícono de llave en la barra (`DialogoCambiarContrasena` en Componentes.kt) / `CuentaViewModel` | `PUT /api/v1/usuarios/{id}/contrasena` |
+
+### ¿Por qué desactivar y no borrar?
+Un usuario tiene viajes, historial de estados, incidencias y cobros que apuntan a él (llaves foráneas).
+Si se borrara la fila, MySQL lo rechaza o los viajes quedan sin dueño. Por eso se hace un **borrado lógico**:
+la columna `usuarios.activo` pasa a `false`, el login lo rechaza (`UsuarioServiceImpl.login`) y en la app
+los conductores inactivos ya no aparecen para asignar viajes (`UsuarioDao.usuarioListarPorRol ... AND activo = 1`).
+Se puede revertir con "Activar". El admin no puede desactivarse a sí mismo.
+
+Room pasó a la versión 2 (columna nueva `activo`) con `fallbackToDestructiveMigration(true)`:
+como Room es solo una copia del backend, si cambia la estructura se borra y se vuelve a llenar al sincronizar.

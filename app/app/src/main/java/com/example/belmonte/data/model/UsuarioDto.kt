@@ -39,7 +39,8 @@ fun UsuarioDto.aEntidad() = Usuario(
     password = "",
     telefono = telefono ?: "",
     rol = rol ?: "",
-    idEmpresa = idEmpresa
+    idEmpresa = idEmpresa,
+    activo = activo ?: true
 )
 
 // Lo que devuelve GET /api/v1/empresas

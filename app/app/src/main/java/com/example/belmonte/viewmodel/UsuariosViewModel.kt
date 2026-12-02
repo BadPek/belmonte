@@ -35,8 +35,31 @@ class UsuariosViewModel(application: Application) : AndroidViewModel(application
     var aviso by mutableStateOf("")
         private set
 
+    // id del admin logueado (no puede desactivarse a sí mismo)
+    var idPropio by mutableStateOf(0L)
+        private set
+
     init {
+        viewModelScope.launch {
+            idPropio = repository.obtenerSesion()?.idUsuario ?: 0L
+        }
         refrescar()
+    }
+
+    // Desactivar = borrado lógico. Room se actualiza y la lista cambia sola.
+    fun cambiarActivo(usuario: Usuario, activo: Boolean) {
+        if (usuario.idUsuario == idPropio) {
+            aviso = "No puedes desactivar tu propia cuenta"
+            return
+        }
+        viewModelScope.launch {
+            aviso = try {
+                repository.cambiarActivo(usuario.idUsuario, activo)
+                ""
+            } catch (e: Exception) {
+                ApiError.mensaje(e)
+            }
+        }
     }
 
     // Pide la lista al backend y la guarda en Room. Sin conexión se ve la copia local.

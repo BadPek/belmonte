@@ -62,6 +62,12 @@ class UsuarioRepository(
         return usuario
     }
 
+    // Admin: activa o desactiva en el backend y actualiza la copia en Room
+    suspend fun cambiarActivo(idUsuario: Long, activo: Boolean) {
+        val usuario = api.cambiarActivo(idUsuario, activo).aEntidad()
+        usuarioDao.usuarioAlmacenar(usuario)
+    }
+
     suspend fun cambiarContrasena(idUsuario: Long, actual: String, nueva: String) {
         api.cambiarContrasena(idUsuario, CambioContrasenaRequest(actual, nueva))
     }
