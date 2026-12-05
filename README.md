@@ -63,10 +63,6 @@ git pull
 
 ### 3. Levantar el backend (5 servicios)
 
-**Opción rápida: todo de una vez.** Con MySQL encendido, haz **doble clic en `levantar_backend.bat`**
-(en `C:\proyectos\belmonte`). Compila los 5 servicios con la última versión del código y abre una
-ventana por cada uno, en orden. Al final dice "Listo". No cierres las 5 ventanas que abre.
-
 **Opción A: a mano con cmd.** Abre **5 ventanas de cmd**, una por servicio, en este orden:
 
 ```

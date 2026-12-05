@@ -1,55 +1,34 @@
 @echo off
 REM ==========================================================================
-REM  Levanta TODO el backend de Belmonte de una vez: 4 microservicios + API Gateway.
-REM  Requisito: XAMPP con MySQL encendido (base belmonte_db importada).
-REM
-REM  Uso: doble clic en este archivo.
-REM   1) Compila los 5 servicios con la ultima version del codigo (mvnw package).
-REM   2) Abre una ventana por servicio, en orden, y al final el API Gateway.
-REM  Para apagar un servicio, cierra su ventana. Para apagar todo, cierra las 5.
+REM  Levanta el backend de Belmonte: 4 microservicios + API Gateway.
+REM  Requisito: XAMPP con MySQL encendido (base belmonte_db).
+REM  Cada servicio abre su propia ventana. Para apagar uno, cierra su ventana.
+REM  Usa java -jar (1 proceso por servicio, menos memoria que mvnw spring-boot:run).
 REM ==========================================================================
-title Belmonte - levantando backend
 cd /d "%~dp0backend"
 
-echo ============================================
-echo  1/2  Compilando los 5 servicios...
-echo       (la primera vez tarda varios minutos)
-echo ============================================
-for %%S in (ms-usuarios ms-vehiculos ms-viajes ms-cobros apigateway) do (
-    echo Compilando %%S ...
-    pushd %%S
-    call mvnw.cmd -q clean package -DskipTests
-    if errorlevel 1 (
-        echo.
-        echo [ERROR] No se pudo compilar %%S. Revisa el mensaje de arriba.
-        popd
-        pause
-        exit /b 1
-    )
-    popd
-)
-
-echo.
-echo ============================================
-echo  2/2  Levantando los servicios...
-echo ============================================
-call :levantar ms-usuarios  8081
 call :levantar ms-vehiculos 8083
+call :levantar ms-usuarios  8081
 call :levantar ms-viajes    8082
 call :levantar ms-cobros    8084
 call :levantar apigateway   8080
 
 echo.
-echo Listo. Espera unos segundos a que el gateway termine de arrancar y prueba:
-echo   Swagger unificado: http://localhost:8080/swagger-ui.html
-echo.
-echo Puedes cerrar ESTA ventana. NO cierres las 5 ventanas de los servicios.
+echo Listo. Prueba en el navegador: http://127.0.0.1:8080/api/v1/tipos-vehiculo
+echo Swagger unificado:             http://localhost:8080/swagger-ui.html
 pause
 exit /b
 
 :levantar
+REM Si el .jar no existe, lo compila primero
+if not exist "%1\target\%1-0.0.1-SNAPSHOT.jar" (
+    echo Compilando %1 ...
+    pushd %1
+    call mvnw.cmd -q clean package -DskipTests
+    popd
+)
 echo Levantando %1 en el puerto %2 ...
 start "%1 (%2)" cmd /k java -Xmx384m -jar "%1\target\%1-0.0.1-SNAPSHOT.jar"
 REM Espera a que arranque antes de seguir con el siguiente
-timeout /t 15 /nobreak >nul
+timeout /t 20 /nobreak >nul
 exit /b
